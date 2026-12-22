@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Виртуалды зертхана №9: ПТР, ДНҚ репликациясы және электрофорез</title>
+<meta name="claude:search" content="№9 зертханалық сабаққа арналған 3D виртуалды зертхана: ДНҚ репликациясының симуляциясы, праймерлерді таңдау (GC құрамы, балқу температурасы), ПТР қоспасын микропипеткалармен құрастыру, амплификатор бағдарламасы, агароза гелін дайындау, электрофорез және электрофореграмманы маркер бойынша талдау.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, нақты зертхана. IDEA: зертханалық үстел + жұмыс журналы.
+   PICTURE: толық экранды 3D үстел. COLOUR/TYPE: қою көк, ақ, күлгін акцент; Inter.
+   LAYOUT: сахна + оң жақ панель; телефонда төменгі жылжымалы парақ. */
+:root{--bg:#e6ebf1;--pn:#ffffff;--ink:#14213d;--mu:#5a6579;--ln:#dfe4eb;--soft:#f2f5f9;--acc:#6b2fb3;--ok:#127a52;--warn:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0 400px 0 0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#top{position:fixed;left:0;right:400px;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;z-index:5}
+#top h1{font-size:16px;line-height:1.2;margin:0 auto 0 4px;font-weight:700;color:#14213d;background:rgba(255,255,255,.88);padding:8px 12px;border-radius:12px;pointer-events:auto}
+#top h1 small{display:block;font-weight:500;color:#5a6579;font-size:12px}
+.tb{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(20,33,61,.15);background:rgba(255,255,255,.92);color:#14213d;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#fff}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:#14213d;color:#fff;border-color:#14213d}
+#clock{position:fixed;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600}
+#toast{position:fixed;left:calc((100vw - 400px)/2);top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:40;max-width:min(560px,calc(100vw - 440px));background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{background:#9a3412}#toast.ok{background:#0f5f41}
+#info{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#info h3{margin:0 40px 4px 0;font-size:16px}#info p{margin:0 0 6px;color:var(--mu);font-size:14px}
+#info .st{font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0}
+#info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mu)}
+#info .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);font-weight:600;cursor:pointer}
+.pbtn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-weight:600;color:var(--mu)}
+</style>
+
+<style>
+#panel{position:fixed;right:0;top:0;bottom:0;width:400px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;z-index:8;padding-top:env(safe-area-inset-top)}
+#grab{display:none}
+#now{padding:14px 18px 12px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.kick{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
+#now p{margin:0;font-size:14px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 2px}.bar b{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 10px;font-weight:600;font-size:13.5px;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#body{flex:1;overflow-y:auto;padding:12px 16px 24px;-webkit-overflow-scrolling:touch}
+.exg{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+.ex{border-bottom:1px solid var(--ln);padding:8px 0 10px 34px;position:relative;font-size:14px}
+.ex::before{content:"";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln)}
+.ex.done::before{content:"✓";border-color:var(--ok);background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ex b{display:block}.ex small{color:var(--mu);display:block}
+.ex details{margin-top:4px}.ex summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;min-height:30px;display:flex;align-items:center}
+.ex details p{margin:4px 0 0;font-size:13px}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}
+.rt th,.rt td{border:1px solid var(--ln);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.rt th{background:var(--soft);font-weight:600}.rt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt .e{color:#a0a8b6}
+h4.tt{margin:10px 0 2px;font-size:14px}
+.th h4{margin:14px 0 4px;font-size:15px}.th p,.th li{font-size:14px;margin:0 0 6px}.th ul{padding-left:18px;margin:0}.th .note{color:var(--mu);font-size:13px}
+.eq{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px;margin:4px 0 8px}
+#logl{list-style:none;margin:0;padding:0}#logl li{padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}#logl time{color:var(--mu);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);font-size:14px}
+.concl{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#e8f5ee;border:1px solid #9fd3b8;font-size:13.5px}
+.warnb{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#fff4ec;border:1px solid #f3c6a7;font-size:13px}
+.calc h4{margin:16px 0 6px;font-size:15px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.fg label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mu);font-weight:600;gap:3px}
+.fg input,.fg select,.drow input,.drow select{min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 10px;font-size:16px;background:#fff;width:100%}
+.fg .full{grid-column:1/-1}
+.res{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+.res b{font-variant-numeric:tabular-nums}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.timer .tv{font:700 22px/1 Inter,system-ui;font-variant-numeric:tabular-nums;min-width:74px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.drow .x{min-height:40px;border:1px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer}
+.drow .cust{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--warn);font-weight:600}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+ #stage{inset:0 0 120px 0}
+ #top{right:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+ #top h1{display:none}.tb{width:100%;justify-content:space-between;gap:4px}
+ .btn{min-height:40px;padding:0 8px;font-size:12.5px;flex:1 1 auto}
+ #panel{left:0;width:auto;top:auto;height:150px;border-left:0;border-top:1px solid var(--ln);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transition:height .25s;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.open{height:min(72vh,660px)}
+ #grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ #grab::before{content:"";display:block;margin:8px auto;width:44px;height:5px;border-radius:3px;background:var(--ln)}
+ #now{padding:0 14px 8px;background:none;border:0}
+ #toast{left:50%;max-width:calc(100vw - 24px);top:calc(62px + env(safe-area-inset-top))}
+ #clock{bottom:160px}#info{bottom:160px;max-height:45vh}
+}
+</style>
+
+<style>
+.sm{margin:0 0 8px;font-size:13px;color:var(--mu)}
+.calc canvas{display:block;width:100%;height:auto;border:1px solid var(--ln);border-radius:12px;background:#0f1724;margin:6px 0 8px;touch-action:manipulation}
+#gelc{cursor:crosshair}
+#calc,#fork,#ms{background:#fff}
+.enz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+.enz button{min-height:42px;border-radius:10px;border:1px solid var(--ln);background:var(--soft);font-weight:600;font-size:13px;cursor:pointer;padding:4px 8px;text-align:left}
+.enz button:disabled{opacity:.45;cursor:default}
+.enz button.ok{background:#e8f5ee;border-color:#9fd3b8;color:var(--ok)}
+.seqq{font:600 15px/1.7 "Courier New",ui-monospace,monospace;background:var(--soft);border-radius:10px;padding:8px 10px;margin:4px 0 8px;overflow-x:auto;white-space:pre}
+.seqbox{font:13px/1.65 "Courier New",ui-monospace,monospace;background:var(--soft);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.seqbox mark{background:#ffe08a;color:inherit;border-radius:3px}
+.seqbox mark.r{background:#bfe3ff}
+.pt{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0;table-layout:fixed}
+.pt th,.pt td{border:1px solid var(--ln);padding:4px;vertical-align:middle}
+.pt th{background:var(--soft);font-weight:600;font-size:11.5px}
+.pt td.sq{font:11.5px/1.35 "Courier New",ui-monospace,monospace;overflow-wrap:anywhere}
+.pt input{width:100%;min-height:36px;border:1px solid var(--ln);border-radius:8px;padding:0 4px;font-size:15px;background:#fff;text-align:center}
+.pt input.good{border-color:var(--ok);background:#e8f5ee}.pt input.badv{border-color:var(--warn);background:#fff4ec}
+.pt button{min-height:36px;width:100%;border:1px solid var(--ln);border-radius:8px;background:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.mtab td.n{text-align:right}
+</style>
+<style>
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal[hidden]{display:none}
+.msheet{background:#fff;color:var(--ink);border-radius:18px;width:min(440px,100%);padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.msheet h3{margin:0 0 4px;font-size:17px}.msheet p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);font-weight:700;font-size:14.5px;cursor:pointer;padding:4px 8px}
+.opts button:hover{border-color:var(--acc)}
+.msheet .cn{margin-top:12px;width:100%}
+#wlc{position:fixed;inset:0;z-index:99999;background:rgba(17,27,43,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#wlc[hidden]{display:none}
+#wlc .wbx{background:#fff;color:#1b2433;border-radius:20px;width:100%;max-width:720px;max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#wlc h2{margin:0 0 10px;font-size:26px;line-height:1.2}
+#wlc p{margin:0 0 12px;color:#2b3445}#wlc ul{margin:0 0 18px;padding-left:22px}#wlc li{margin:0 0 8px}
+#wlc .go{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#1565d8;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#wlc .wbx{padding:18px 18px 16px;font-size:15px}#wlc h2{font-size:21px}}
+</style>
+
+<div id="stage"></div>
+<header id="top">
+  <h1>Виртуалды зертхана · №9<small>ПТР, ДНҚ репликациясы, праймерлер, электрофорез</small></h1>
+  <div class="tb">
+    <button class="btn" data-cam="all">Жалпы</button>
+    <button class="btn" data-cam="pcr">ПТР аймағы</button>
+    <button class="btn" data-cam="gel">Электрофорез</button>
+    <button class="btn on" id="lblBtn" aria-pressed="true">Атаулар</button>
+    <button class="btn" id="spdBtn" title="Уақыт жылдамдығы">×1</button>
+    <button class="btn" id="resetBtn">Қайта</button>
+  </div>
+</header>
+<div id="clock"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="info" hidden><button class="x" aria-label="Жабу">×</button><h3></h3><p class="d"></p><div class="st" hidden></div><div class="acts"></div></div>
+<div id="load">3D зертхана жүктелуде…</div>
+
+<aside id="panel">
+  <button id="grab" aria-label="Панельді ашу немесе жабу"></button>
+  <div id="now"><div class="kick" id="progT">Орындалды: 0 / 12</div><div class="bar"><b id="progB"></b></div><p>Затты бір рет түртсеңіз — сипаттамасы мен әрекеттері, екі рет түртсеңіз — жақындатып көрсетеді.</p></div>
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="e" aria-selected="true">Тәжірибелер</button>
+    <button role="tab" data-tab="rep" aria-selected="false">Репликация</button>
+    <button role="tab" data-tab="pr" aria-selected="false">Праймерлер</button>
+    <button role="tab" data-tab="g" aria-selected="false">Гель</button>
+    <button role="tab" data-tab="r" aria-selected="false">Нәтижелер</button>
+    <button role="tab" data-tab="t" aria-selected="false">Теория</button>
+    <button role="tab" data-tab="j" aria-selected="false">Журнал</button>
+  </div>
+  <div id="body">
+    <section data-pane="e"><div id="exl"></div></section>
+
+    <section data-pane="rep" hidden class="calc">
+      <h4>а) Репликация ашасындағы ферменттер (3D симуляция)</h4>
+      <p class="sm">ДНҚ репликациясы бөлек 3D бетте орындалады: топоизомераза, геликаза, SSB-ақуыздар, праймаза, ДНҚ-полимераза III мен I және ДНҚ-лигаза әрекеті анимациямен көрсетіледі, жаңа тізбектер нуклеотидтерді сүйреу арқылы құрастырылады.</p>
+      <div class="timer"><a class="pbtn pri" id="rep3dL" href="lab9-replikaciya-3d.html" style="display:inline-flex;align-items:center;text-decoration:none">3D репликация симуляциясын ашу</a></div>
+      <div class="res" id="enzRes">Симуляция әлі орындалмаған.</div>
+      <h4>ә) Жаңа тізбекті құрастыру</h4>
+      <p class="sm">Қалып тізбекке комплементар жаңа тізбекті 5' → 3' бағытында жазыңыз (солдан оңға, қалыптың астына).</p>
+      <div class="seqq" id="tmplQ"></div>
+      <div class="fg"><label class="full">Жаңа тізбек (5' → 3')<input id="newStr" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="мысалы: ATG..."></label></div>
+      <div class="timer"><button class="pbtn pri" id="strChk">Тексеру</button><button class="pbtn" id="strNew">Жаңа қалып</button></div>
+      <div class="res" id="strRes">Жауапты енгізіңіз.</div>
+      <h4>б) Мезельсон–Сталь тәжірибесі</h4>
+      <p class="sm">¹⁵N ортасында өсірілген бактериялар ¹⁴N ортасына ауыстырылды. Әр репликациядан кейінгі ДНҚ-ны CsCl тығыздық градиентінде центрифугалаңыз.</p>
+      <div class="timer" id="msBtns"></div>
+      <canvas id="ms" width="720" height="300" aria-label="CsCl градиентіндегі ДНҚ жолақтары"></canvas>
+      <div class="res" id="msRes">Репликация санын таңдаңыз.</div>
+    </section>
+
+    <section data-pane="pr" hidden class="calc">
+      <h4>Нысана ДНҚ (жоғарғы тізбек, 5' → 3', 250 жн)</h4>
+      <div class="seqbox" id="seqbox"></div>
+      <h4>а) Праймерлердің көрсеткіштері (6-кесте)</h4>
+      <p class="sm">Әр праймер үшін ұзындығын, GC құрамын және Tm мәнін екі формула бойынша есептеңіз. «Іздеу» батырмасы праймердің нысанада жабысатын орнын көрсетеді.</p>
+      <div class="eq">Tm (Уоллес) = 2·(A+T) + 4·(G+C)<br>Tm (GC формуласы) = 64,9 + 41·(G+C − 16,4) / N</div>
+      <div id="prT"></div>
+      <div class="timer"><button class="pbtn pri" id="prChk">Есептеулерді тексеру</button></div>
+      <div class="res" id="prRes">Кестені толтырыңыз.</div>
+      <h4>ә) Праймерлер жұбын таңдау</h4>
+      <div class="fg">
+        <label>Тура праймер<select id="selF"><option value="">—</option><option>F1</option><option>F2</option><option>F3</option><option>F4</option></select></label>
+        <label>Кері праймер<select id="selR"><option value="">—</option><option>R1</option><option>R2</option></select></label>
+        <label>ПТР өнімінің ұзындығы, жн<input id="prLen" type="number" inputmode="numeric"></label>
+        <label>Жабысу температурасы Ta, °C<input id="prTa" type="number" inputmode="decimal" step="0.5"></label>
+      </div>
+      <div class="timer"><button class="pbtn pri" id="pairChk">Тексеру</button></div>
+      <div class="res" id="pairRes">Праймерлерді таңдап, өнім ұзындығы мен Ta мәнін есептеңіз.</div>
+    </section>
+
+    <section data-pane="g" hidden class="calc">
+      <h4>Электрофореграмманы талдау</h4>
+      <p class="sm" id="gHelp">Гельді трансиллюминаторда қарағаннан кейін электрофореграмма осында шығады. Жолақты түртсеңіз, оның ұяшықтан жылжу қашықтығы өлшенеді.</p>
+      <canvas id="gelc" width="720" height="560" aria-label="Электрофореграмма"></canvas>
+      <div id="gMeas"></div>
+      <h4>Калибрлеу түзуі (lg L — d)</h4>
+      <canvas id="calc" width="720" height="420" aria-label="Калибрлеу графигі"></canvas>
+      <div class="res" id="gRes">Маркер жолақтары бойынша калибрлеу түзуі тұрғызылады.</div>
+    </section>
+
+    <section data-pane="r" hidden><div id="res"></div></section>
+
+    <section data-pane="t" hidden class="th">
+      <h4>Репликация</h4>
+      <ul><li>Жартылай консервативті: әр еншілес молекулада бір ескі және бір жаңа тізбек.</li><li>ДНҚ-полимераза жаңа тізбекті тек 5' → 3' бағытында және тек праймерден бастап түзеді.</li><li>Жетекші тізбек үздіксіз, кешігуші тізбек Оказаки фрагменттері түрінде синтезделеді.</li><li>Ферменттер: геликаза → SSB-ақуыздар → топоизомераза → праймаза → ДНҚ-полимераза III → ДНҚ-полимераза I → ДНҚ-лигаза.</li></ul>
+      <h4>ПТР сатылары</h4>
+      <ul><li>Денатурация 94–95 °C, 30 с.</li><li>Праймерлердің жабысуы: Ta ≈ Tm(төменгі) − 3…5 °C.</li><li>Элонгация 72 °C, ≈1 мин / 1000 жн.</li></ul>
+      <div class="eq">N = N₀ · 2ⁿ;   N = N₀ · (1 + E)ⁿ</div>
+      <h4>ПТР қоспасы (25 мкл)</h4>
+      <p>Су 17,25 мкл; 10× буфер 2,5; 25 мМ MgCl₂ 1,5; 10 мМ dNTP 0,5; праймерлер (10 мкМ) 1,0 + 1,0; Taq (5 бірл./мкл) 0,25; ДНҚ-қалып 1,0. Төрт реакцияға мастер-микс (×4): су 69; буфер 10; MgCl₂ 6; dNTP 2; F 4; R 4; Taq 1 — әр ПТР-пробиркаға 24 мкл, содан кейін 1 мкл ДНҚ (теріс бақылауға — су).</p>
+      <h4>Электрофорез</h4>
+      <ul><li>ДНҚ теріс зарядталған: катодтан (–) анодқа (+) жылжиды.</li><li>Ұзындығы 230 жн өнім үшін 1,5 % агароза гелі тиімді (200–3000 жн).</li><li>Жылжу қашықтығы ұзындықтың логарифміне сызықтық тәуелді: lg L = a − b·d.</li></ul>
+      <h4>Қауіпсіздік техникасы</h4>
+      <ul><li>Нитрил қолғап, ақ халат, қорғаныс көзілдірігі.</li><li>ПТР қоспасын дайындау, амплификация және электрофорез бөлек аймақтарда; сүзгілі ұштықтарды әр реактивтен кейін ауыстыру.</li><li>Бояғышпен тек қолғаппен жұмыс істеу; УК/көк жарықта қорғаныс қалқанын жабу.</li><li>Электрофорез камерасының қақпағын тек ток көзін өшіргеннен кейін ашу.</li><li>Агарозаны қыздырғанда кенет қайнап шығудан сақтану; ыстық колбаны жылуға төзімді қолғаппен ұстау.</li><li>Амплификатордың блогы мен қақпағы ыстық: бағдарлама аяқталғанша пробиркаларды алмау.</li></ul>
+      <p class="note">Виртуалды уақыт: ×1 режимінде 1 секунд = 1 минут. Өнімдердің түзілуі мен жолақтардың жылжуы модельдік мәндер.</p>
+    </section>
+    <section data-pane="j" hidden><ul id="logl"><li class="empty">Бақылаулар осында жазылады.</li></ul></section>
+  </div>
+</aside>
+
+<div class="modal" id="pk" hidden><div class="msheet" role="dialog" aria-modal="true" aria-labelledby="pkT"><h3 id="pkT"></h3><p id="pkD"></p><div class="opts" id="pkO"></div><button class="pbtn cn" id="pkC">Болдырмау</button></div></div>
+
+<div id="wlc" role="dialog" aria-modal="true" aria-labelledby="wlcT"><div class="wbx">
+<h2 id="wlcT">Виртуалды зертханаға қош келдіңіз</h2>
+<p>Үстелдің сол жағы — ПТР аймағы: мұзы бар штативтегі реактивтер (буфер, MgCl₂, dNTP, праймерлер F1–F4 және R1–R2, Taq-полимераза, ДНҚ-қалып, оң бақылау ДНҚ-сы, су), автоматты микропипеткалар мен ұштықтар, ПТР-пробиркалары, вортекс, микроцентрифуга және амплификатор. Оң жағы — электрофорез аймағы: таразы, агароза, TAE-буфер, колба, микротолқынды пеш, бояғыш, гель құюға арналған науа, электрофорез камерасы, ток көзі және трансиллюминатор. Әр тәжірибеге не керек екенін өзіңіз анықтайсыз.</p>
+<ul>
+<li><b>Затты жылжыту:</b> оны басып тұрып сүйреп, басқа затқа апарыңыз. Пробирканы штативке, вортекске, центрифугаға немесе амплификаторға апарып қоюға болады.</li>
+<li><b>Микропипетка:</b> алдымен ұштық қорабына апарып ұштық кигізіңіз, содан кейін реактивке апарып көлемін таңдаңыз да, пробиркаға апарыңыз. Әр реактивтен кейін ұштықты қалдық ыдысына тастап, жаңасын алыңыз — әйтпесе реактивтер ластанады.</li>
+<li><b>Құрылғылар:</b> амплификаторды, микротолқынды пешті, ток көзін және трансиллюминаторды түртіп, бағдарлама мен параметрлерді таңдайсыз.</li>
+<li><b>Ақпарат және әрекеттер:</b> затты бір рет түртіңіз; <b>жақындату</b> — екі рет түртіңіз. Камера: бос жерді сүйресеңіз айналады, екі саусақпен немесе дөңгелекпен жақындайды.</li>
+<li>Репликация симуляциясы мен праймерлерді таңдау — панельдің <b>«Репликация»</b> және <b>«Праймерлер»</b> бөлімдерінде, электрофореграмманы өлшеу — <b>«Гель»</b> бөлімінде.</li>
+</ul>
+<button class="go" type="button">Бастау</button>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const FONT='Inter, system-ui, sans-serif';
+try{await Promise.race([Promise.all([document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+
+/* ================= renderer ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);const el=renderer.domElement;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde4ec);scene.fog=new THREE.Fog(0xdde4ec,45,100);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,200);camera.position.set(0,13,15);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7a88,.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,16,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:9,bottom:-9,far:50});
+sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const GLASS=new THREE.MeshPhysicalMaterial({color:0xeef8ff,roughness:.04,metalness:0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,envMapIntensity:1.4});
+const AMBER=new THREE.MeshPhysicalMaterial({color:0x8a4b14,roughness:.1,transparent:true,opacity:.55,depthWrite:false});
+const liq=(c,o=.72)=>new THREE.MeshStandardMaterial({color:c,roughness:.15,transparent:true,opacity:o,depthWrite:false});
+const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+const cyl=(rt,rb,h,m,seg=28,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+function at(m,x,y,z){m.position.set(x,y,z);return m}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function bandTex(lines,bg='#ffffff',fg='#14213d'){return canvasTex(512,180,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let fs=i?30:40;g.font=`${i?500:700} ${fs}px ${FONT}`;while(g.measureText(t).width>w*.92&&fs>16){fs-=2;g.font=`${i?500:700} ${fs}px ${FONT}`}g.fillText(t,w/2,h/2+(i-(lines.length-1)/2)*48)})})}
+function band(r,h,lines,y,bg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true,-Math.PI/2.3,Math.PI/1.15),new THREE.MeshStandardMaterial({map:bandTex(lines,bg),roughness:.8,side:THREE.DoubleSide}));m.position.y=y;return m}
+const colorOf=s=>new THREE.Color(s);
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+
+/* ================= labels ================= */
+const labels=[];let labelsOn=true;
+function makeLabel(text,small){const c=document.createElement('canvas'),g=c.getContext('2d');const fs=small?34:38;g.font=`600 ${fs}px ${FONT}`;const w=Math.ceil(g.measureText(text).width)+30;c.width=w;c.height=58;
+  g.font=`600 ${fs}px ${FONT}`;g.fillStyle='rgba(255,255,255,.93)';rr(g,2,2,w-4,54,14);g.fill();g.fillStyle='#14213d';g.textBaseline='middle';g.fillText(text,15,31);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const k=isTouch?.0062:.005;s.userData.bs=[w*k,58*k];s.scale.set(w*k,58*k,1);s.center.set(.5,0);s.renderOrder=20;s.userData.isLabel=true;return s}
+
+/* ================= registry ================= */
+const items={},pick=[];
+function reg(id,g,o){g.position.set(o.x,o.y||0,o.z);g.userData={...g.userData,id,kind:o.kind||'misc',r:o.r,h:o.h,name:o.name,info:o.info,drag:o.drag!==false,restY:o.restY||0};
+  const hit=o.box?box(...o.box,HIT):new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,o.h,12),HIT);hit.position.y=o.box?o.box[1]/2:o.h/2;hit.userData.hit=true;g.add(hit);
+  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.castShadow=!m.material.transparent;m.receiveShadow=true}});
+  scene.add(g);items[id]=g;pick.push(g);if(o.label)setLabel(g,o.label,o.ly);return g}
+function setLabel(g,text,ly){if(g.userData.label){g.remove(g.userData.label);labels.splice(labels.indexOf(g.userData.label),1)}const s=makeLabel(text,g.userData.kind==='tube');s.position.y=(ly??g.userData.h)+.18;s.visible=labelsOn;g.add(s);g.userData.label=s;labels.push(s)}
+
+/* ================= effects ================= */
+const stream=new THREE.Mesh((()=>{const g=new THREE.CylinderGeometry(.018,.018,1,8);g.translate(0,-.5,0);return g})(),liq(0xffffff,.7));stream.visible=false;stream.renderOrder=3;scene.add(stream);
+const dropM=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),liq(0xffffff,.85));dropM.visible=false;scene.add(dropM);
+function ringMesh(c){const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=5;scene.add(m);return m}
+const tRing=ringMesh(0x2ecc71),hA=ringMesh(0xb57bff);
+function wp(o){return o.getWorldPosition(new THREE.Vector3())}
+function showRing(m,o,col){if(!o){m.visible=false;return}const p=wp(o);const r=o.userData.r+.12;m.position.set(p.x,.012,p.z);m.scale.set(r,r,1);if(col!=null)m.material.color.set(col);m.visible=true}
+
+/* ================= virtual time ================= */
+let G=0,speed=1;const fmtMin=m=>{const mm=Math.floor(m),ss=Math.round((m-mm)*60);return ss?`${mm} мин ${ss} с`:`${mm} мин`};
+
+/* ================= animation core ================= */
+const tweens=[];
+function tween(dur,fn){if(window.__fast){fn(1);return Promise.resolve()}return new Promise(res=>tweens.push({t:0,dur,fn,res}))}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;const wait=s=>tween(s,()=>{});
+function save(o){return {parent:o.parent,pos:o.position.clone(),rz:o.rotation.z,rx:o.rotation.x}}
+async function moveTo(o,p,dur=.3){const a=o.position.clone();await tween(dur,k=>o.position.lerpVectors(a,p,k))}
+function free(o){if(o.parent!==scene)scene.attach(o)}
+async function restore(o,st){if(!st)return;const w=st.parent===scene?st.pos.clone():st.parent.localToWorld(st.pos.clone());free(o);
+  const a=o.position.clone(),mid=V((a.x+w.x)/2,Math.max(a.y,w.y)+.4,(a.z+w.z)/2);await moveTo(o,mid,.18);await moveTo(o,w,.22);o.rotation.z=st.rz;o.rotation.x=st.rx;
+  if(st.parent!==scene){st.parent.attach(o);o.position.copy(st.pos)}o.userData.ret=null}
+async function pourAnim(a,t,{color='#ffffff',mode='stream',n=1,ang,target}={}){const st=a.userData.ret||save(a);free(a);
+  const tp=target?target.clone():wp(t).add(V(0,t.userData.h,0));const ah=a.userData.h*.85;ang=ang??(mode==='stream'?1.15:.75);
+  const side=tp.x>=a.position.x?-1:1;const reach=ah*Math.sin(ang)*.95;const p=V(tp.x+side*reach,tp.y+.14,tp.z);
+  await moveTo(a,V(a.position.x,Math.max(a.position.y,p.y)+.3,a.position.z),.16);await moveTo(a,p,.3);await tween(.25,k=>a.rotation.z=side*ang*k);
+  const mouth=a.localToWorld(V(0,ah,0));const ty=tp.y-.05;
+  if(mode==='stream'){stream.material.color.set(color);stream.position.copy(mouth);stream.scale.y=Math.max(.05,mouth.y-ty);stream.visible=true;await wait(.6);stream.visible=false}
+  else{dropM.material.color.set(color);const N=Math.min(n,4);for(let i=0;i<N;i++){dropM.visible=true;await tween(.22,k=>dropM.position.set(mouth.x,mouth.y-(mouth.y-ty)*k,mouth.z));dropM.visible=false;await wait(.05)}}
+  await tween(.22,k=>a.rotation.z=side*ang*(1-k));await restore(a,st)}
+async function dropFrom(a,tp,color,n){const st=a.userData.ret||save(a);free(a);await moveTo(a,V(a.position.x,tp.y+.9,a.position.z),.15);await moveTo(a,V(tp.x,tp.y+.25,tp.z),.3);
+  dropM.material.color.set(color);const N=Math.min(n,4);for(let i=0;i<N;i++){dropM.visible=true;await tween(.2,k=>dropM.position.set(tp.x,tp.y+.25-.27*k,tp.z));dropM.visible=false;await wait(.05)}await restore(a,st)}
+async function dipAnim(a,t,depth=.4,hold=.25){const st=a.userData.ret||save(a);free(a);const tp=wp(t);const y=tp.y+t.userData.h+.12;
+  await moveTo(a,V(a.position.x,Math.max(a.position.y,y)+.3,a.position.z),.15);await moveTo(a,V(tp.x,y,tp.z),.28);await moveTo(a,V(tp.x,y-depth,tp.z),.22);await wait(hold);await moveTo(a,V(tp.x,y+.1,tp.z),.2);await restore(a,st)}
+function setLoad(p,load){p.userData.load=load;const pp=p.userData.p;if(!load){pp.l.visible=false;return}const T=tot(load.v);pp.l.visible=T>0;pp.l.scale.y=Math.max(.001,pp.len*Math.min(1,T/p.userData.cap));pp.lm.color.set(look(load.v).col)}
+async function shakeAnim(o){const st=save(o);free(o);const b=o.position.clone();await tween(.7,k=>{o.rotation.z=Math.sin(k*30)*.25*(1-k);o.position.y=b.y+Math.abs(Math.sin(k*30))*.05});o.rotation.z=st.rz;o.position.y=b.y;if(st.parent!==scene){st.parent.attach(o);o.position.copy(st.pos)}}
+async function bubbles(t,dur){const B=t.userData.parts.bub;const v=vOf(t);const H=Math.min(1.02,tot(v)*.075);B.visible=H>.02;B.scale.y=Math.max(.02,H);B.position.y=.12;await tween(dur,k=>{B.children.forEach(s=>{s.position.y=(s.userData.ph+k*3)%1})});B.visible=false}
+
+/* ================= picker ================= */
+const pkEl=$('#pk');let pkRes=null;
+function choose(title,desc,opts){if(window.__autoPick!=null){const ap=window.__autoPick;const o=opts.find(o=>o.v===ap)||opts[0];return Promise.resolve(o.v)}return new Promise(res=>{$('#pkT').textContent=title;$('#pkD').textContent=desc;$('#pkO').innerHTML=opts.map((o,i)=>`<button data-i="${i}">${o.l}</button>`).join('');pkEl.hidden=false;pkRes=res;
+  $$('#pkO button').forEach(b=>b.onclick=()=>{pkEl.hidden=true;pkRes=null;res(opts[+b.dataset.i].v)});setTimeout(()=>$('#pkO button')?.focus(),30)})}
+$('#pkC').onclick=()=>{pkEl.hidden=true;if(pkRes){const r=pkRes;pkRes=null;r(null)}};
+
+
+/* ================= room & table ================= */
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(140,140),std(0xb9c2cc,.9));f.rotation.x=-Math.PI/2;f.position.y=-7;f.receiveShadow=true;scene.add(f);
+ const w=new THREE.Mesh(new THREE.PlaneGeometry(140,40),std(0xd3dbe4,.95));w.position.set(0,8,-11);scene.add(w);
+ const t=box(20.6,.3,10.6,std(0x2b3440,.5));t.position.y=-.15;t.receiveShadow=true;scene.add(t);
+ const e=box(20.7,.08,10.7,std(0x1d242d,.4));e.position.y=-.32;scene.add(e);
+ for(const [x,z] of [[-9.9,-4.9],[9.9,-4.9],[-9.9,4.9],[9.9,4.9]]){const l=box(.4,6.7,.4,std(0x5d6876,.5,.4));l.position.set(x,-3.7,z);l.castShadow=true;scene.add(l)}
+ const mat=(txt,x)=>{const mt=canvasTex(1024,370,(g,w,h)=>{g.fillStyle='#384454';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=5;rr(g,10,10,w-20,h-20,28);g.stroke();g.fillStyle='rgba(255,255,255,.42)';g.font=`700 40px ${FONT}`;g.textAlign='center';g.fillText(txt,w/2,h-34)});
+   const m=new THREE.Mesh(new THREE.PlaneGeometry(9.5,3.4),new THREE.MeshStandardMaterial({map:mt,roughness:.9}));m.rotation.x=-Math.PI/2;m.position.set(x,.003,3.25);m.receiveShadow=true;scene.add(m)};
+ mat('ПТР аймағы',-4.95);mat('Электрофорез аймағы',4.95)}
+
+/* ================= substances ================= */
+const SUB={
+ water:{n:'ПТР үшін тазартылған су',s:'Су',c:'#e6f2ff'},
+ buf:{n:'10× ПТР-буфер',s:'10× буфер',c:'#f2f2e6'},
+ mg:{n:'MgCl₂ 25 мМ',s:'MgCl₂',c:'#eef6ff'},
+ dntp:{n:'dNTP қоспасы 10 мМ',s:'dNTP',c:'#f6f0ff'},
+ taq:{n:'Taq-полимераза 5 бірл./мкл',s:'Taq',c:'#fff4d6'},
+ dna:{n:'ДНҚ-қалып (геномдық ДНҚ, 30 нг/мкл)',s:'ДНҚ-қалып',c:'#f3f8ff'},
+ pos:{n:'Оң бақылау ДНҚ-сы',s:'Оң бақылау',c:'#f3fff6'},
+ F1:{n:'F1 праймері 10 мкМ',s:'F1',c:'#fff3f3'},F2:{n:'F2 праймері 10 мкМ',s:'F2',c:'#fff3f3'},F3:{n:'F3 праймері 10 мкМ',s:'F3',c:'#fff3f3'},F4:{n:'F4 праймері 10 мкМ',s:'F4',c:'#fff3f3'},
+ R1:{n:'R1 праймері 10 мкМ',s:'R1',c:'#f3f7ff'},R2:{n:'R2 праймері 10 мкМ',s:'R2',c:'#f3f7ff'},
+ dye:{n:'6× үлгі жүктеу буфері',s:'Жүктеу буфері',c:'#3d63d6'},
+ mk:{n:'ДНҚ-маркер 100 жн (жүктеуге дайын)',s:'Маркер',c:'#4b56c9'}
+};
+const PRIM={F1:'TGCACCTGACTCCTGAGGAG',F2:'TATTAAATCATTATAATAAG',F3:'GAATTCGGCCGAATTCGCGC',F4:'TGCACCTGACTCCTG',R1:'GCAGTAACGGCAGACTTCTC',R2:'GAGAAGTCTGCCGTTACTGC'};
+const SEQ='GTATGCCAAGTGCACCTGACTCCTGAGGAGATGAATCTCTGATTTACCCACTCTGCCAAACTCCAGCGCGGTCAGTTCCATCACCCTAAGTAACCGAATATATTAAATCATTATAATAAGATGCGTTCGCTCTATTGACTACGACGCGCTCATTCCCTTGTCGGAGAGTTATGGAACAAGGACGCTGTCTGAGACTAGAAGACAGATAGTGCACACGACCGAGAAGTCTGCCGTTACTGCTGAGCCCTTT';
+const pGC=s=>[...s].filter(c=>c==='G'||c==='C').length;
+const tmW=s=>2*(s.length-pGC(s))+4*pGC(s);
+const tmGC=s=>64.9+41*(pGC(s)-16.4)/s.length;
+const TM={};for(const k in PRIM)TM[k]=tmGC(PRIM[k]);
+const mkV=()=>({c:{},vort:false,spin:false,amp:null,bands:{},trace:0});
+const tot=v=>{let s=0;for(const k in v.c)s+=v.c[k];return s};
+const ml=(v,k)=>v.c[k]||0;
+function portionV(v,x){const T=tot(v);const o={c:{},bands:{},trace:0};if(T<=0)return o;const f=Math.min(1,x/T);
+  for(const k in v.c){o.c[k]=v.c[k]*f;v.c[k]-=o.c[k];if(v.c[k]<1e-6)delete v.c[k]}
+  for(const b in v.bands){o.bands[b]=v.bands[b]*f;v.bands[b]-=o.bands[b]}o.trace=v.trace*f;v.trace-=o.trace;return o}
+function addLoad(v,L){for(const k in L.c)v.c[k]=(v.c[k]||0)+L.c[k];for(const b in L.bands)v.bands[b]=(v.bands[b]||0)+L.bands[b];v.trace+=L.trace;v.vort=false;v.spin=false}
+const hasDNA=c=>(c.c.dna||0)>0||(c.c.pos||0)>0||c.trace>0||Object.values(c.bands||{}).some(x=>x>1e-4);
+
+/* ================= builders ================= */
+function bottle(col,lines,{r=.24,h=.72,dropper=false,amber=false,cap=0x22324d}={}){const g=new THREE.Group();const gm=amber?AMBER:GLASS;
+  const b=cyl(r,r,h,gm);b.position.y=h/2;g.add(b);const sh=cyl(r*.42,r,h*.2,gm);sh.position.y=h+h*.1;g.add(sh);
+  const l=cyl(r*.9,r*.9,h*.6,liq(col,.6));l.position.y=h*.3+.02;l.renderOrder=1;g.add(l);
+  if(dropper){g.add(at(cyl(r*.36,r*.36,h*.12,std(0x2b2b2b,.6)),0,h*1.26,0));const bu=new THREE.Mesh(new THREE.SphereGeometry(r*.34,18,12),std(0x1f1f1f,.5));bu.scale.y=1.5;bu.position.y=h*1.45;g.add(bu)}
+  else g.add(at(cyl(r*.44,r*.44,h*.2,std(cap,.45)),0,h*1.3,0));
+  g.add(band(r*1.01,h*.46,lines,h*.46));return g}
+function microtube(sub,{r=.085,h=.36,cap=0x8fb3e8,fill=.55,big=false}={}){const g=new THREE.Group();
+  const w=cyl(r,r*.92,h,GLASS,20,true);w.position.y=.12+h/2;g.add(w);
+  const cn=new THREE.Mesh(new THREE.ConeGeometry(r*.92,.12,20,1,true),GLASS);cn.rotation.x=Math.PI;cn.position.y=.06;g.add(cn);
+  const cp=cyl(r*1.12,r*1.12,.05,std(cap,.45),20);cp.position.y=.12+h+.025;g.add(cp);
+  const hg=box(.03,.05,.12,std(cap,.45));hg.position.set(r*1.05,.12+h,0);g.add(hg);
+  const lm=liq(sub?SUB[sub].c:'#e6f2ff',.7);const lg=new THREE.CylinderGeometry(r*.85,r*.85,1,16);lg.translate(0,.5,0);
+  const l=new THREE.Mesh(lg,lm);l.position.y=.1;l.renderOrder=1;g.add(l);const lb=new THREE.Mesh(new THREE.ConeGeometry(r*.8,.1,16),lm);lb.rotation.x=Math.PI;lb.position.y=.065;g.add(lb);
+  l.scale.y=Math.max(.001,h*fill);l.visible=lb.visible=fill>0;g.userData.parts={l,lb,lm,h};return g}
+function pcrTube(){const g=new THREE.Group();const r=.06,h=.24;
+  const w=cyl(r,r*.85,h,GLASS,18,true);w.position.y=.1+h/2;g.add(w);
+  const cn=new THREE.Mesh(new THREE.ConeGeometry(r*.85,.1,18,1,true),GLASS);cn.rotation.x=Math.PI;cn.position.y=.05;g.add(cn);
+  const cp=cyl(r*1.1,r*1.1,.04,new THREE.MeshPhysicalMaterial({color:0xf0f4f8,roughness:.3,transparent:true,opacity:.8}),18);cp.position.y=.1+h+.02;g.add(cp);
+  const lm=liq('#e6f2ff',.75);const lg=new THREE.CylinderGeometry(r*.8,r*.8,1,14);lg.translate(0,.5,0);const l=new THREE.Mesh(lg,lm);l.position.y=.085;l.renderOrder=1;l.visible=false;g.add(l);
+  const lb=new THREE.Mesh(new THREE.ConeGeometry(r*.75,.08,14),lm);lb.rotation.x=Math.PI;lb.position.y=.055;lb.visible=false;g.add(lb);
+  g.userData.parts={l,lb,lm,h};g.userData.v=mkV();return g}
+function vesselLook(v){if(ml(v,'mk')>0||ml(v,'dye')>0)return '#4466d8';return '#e6f2ff'}
+function setTubeLook(t){const p=t.userData.parts,v=t.userData.v;const T=tot(v);const cap=t.userData.kind==='pt'?60:400;const H=Math.min(p.h*.95,T/cap*p.h);
+  p.l.visible=p.lb.visible=T>.05;p.l.scale.y=Math.max(.001,H);p.lm.color.set(vesselLook(v))}
+
+/* ================= zones ================= */
+const zones={};
+function rackPCR(n){const g=new THREE.Group();const m=std(0x3b82c4,.6);const W=n*.3+.3;g.add(at(box(W,.16,.5,m),0,.08,0));
+  const hm=std(0x1f3550,.8);for(let i=0;i<n;i++){const h=cyl(.075,.075,.02,hm,14);h.position.set(-W/2+.3+i*.3,.165,0);g.add(h)}return g}
+// ice bucket with reagents
+const ice=new THREE.Group();
+{const m=std(0xdfe8f1,.6);ice.add(at(box(4.3,.42,1.55,m),0,.21,0));const top=box(4.1,.04,1.35,std(0xf7fbff,.25));top.position.y=.43;ice.add(top);
+ const im=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.15,transmission:.3,transparent:true,opacity:.85});
+ for(let i=0;i<70;i++){const c=box(.16,.1,.16,im);c.position.set((Math.random()-.5)*3.9,.46,(Math.random()-.5)*1.2);c.rotation.set(Math.random(),Math.random(),Math.random());ice.add(c)}
+ }
+reg('ice',ice,{x:-7.45,z:-3.55,r:.3,h:.5,drag:false,box:[4.3,.5,1.55],kind:'ice',name:'Мұзы бар штатив',info:'ПТР реактивтері мұзда сақталады. Ферментті (Taq-полимераза) тек мұзда ұстаңыз.',label:'Мұзы бар штатив',ly:.55});
+const RG=[['buf',0x2b2b2b],['mg',0x9b59b6],['dntp',0x27ae60],['taq',0xe74c3c],['dna',0xf1c40f],['pos',0x16a085],['water',0x95a5a6],
+          ['F1',0xe67e22],['F2',0xe67e22],['F3',0xe67e22],['F4',0xe67e22],['R1',0x2e86de],['R2',0x2e86de]];
+const INFO_R={buf:'10× буфер: соңғы концентрация 1× болуы керек (25 мкл-ге 2,5 мкл).',mg:'Mg²⁺ — ДНҚ-полимеразаның кофакторы. Соңғы концентрация 1,5 мМ (25 мкл-ге 1,5 мкл).',dntp:'dATP, dGTP, dCTP, dTTP — әрқайсысы 10 мМ. Соңғы концентрация 200 мкМ (0,5 мкл).',
+  taq:'Термотұрақты ДНҚ-полимераза. Соңынан, мұздың үстінде қосылады (25 мкл-ге 0,25 мкл ≈ 1,25 бірл.).',dna:'Зерттелетін геномдық ДНҚ (нысана бар). 1 мкл қосылады.',pos:'Нысанасы бар екені белгілі ДНҚ: реакцияның жұмыс істейтінін тексереді.',water:'ПТР үшін тазартылған (нуклеазасыз) су. Теріс бақылауда ДНҚ-ның орнына қосылады.'};
+for(const k of ['F1','F2','F3','F4','R1','R2'])INFO_R[k]=`${k} праймері (10 мкМ): 5'-${PRIM[k]}-3'. Соңғы концентрация 0,4 мкМ (25 мкл-ге 1 мкл).`;
+RG.forEach(([k,col],i)=>{const row=i<7?0:1,j=i<7?i:i-7;const x=-9.25+j*.55+(row?.28:0),z=-3.85+row*.6;
+  const g=reg('r_'+k,microtube(k,{cap:col}),{x,y:.3,z,r:.14,h:.6,drag:false,kind:'rt',name:SUB[k].n,info:INFO_R[k]+' Микропипетканы осы пробиркаға апарыңыз.',label:SUB[k].s});g.userData.sub=k;g.userData.contam=false;
+  const s=g.userData.label;s.userData.near=1;s.position.y=.62+(j%2)*.22})
+// tips
+const tips=new THREE.Group();{const m=std(0x2f6bd1,.5);tips.add(at(box(.95,.22,.65,m),0,.11,0));const tm=new THREE.MeshStandardMaterial({color:0xf6f0d0,roughness:.4,transparent:true,opacity:.85});
+ for(let i=0;i<8;i++)for(let j=0;j<5;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(.035,.18,8),tm);c.rotation.x=Math.PI;c.position.set(-.39+i*.11,.3,-.22+j*.11);tips.add(c)}}
+reg('tips',tips,{x:-4.75,z:-3.55,r:.5,h:.45,drag:false,box:[.95,.45,.65],kind:'tips',name:'Сүзгілі ұштықтар қорабы',info:'Микропипетканы осы қорапқа апарсаңыз, жаңа стерильді ұштық кигізіледі.',label:'Ұштықтар'});
+// micropipettes
+function mpBuild(col,label){const g=new THREE.Group();const body=std(0xf2f2f2,.45);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.045,.3,12),new THREE.MeshStandardMaterial({color:0xf6f0d0,roughness:.4,transparent:true,opacity:.85}));tip.rotation.x=Math.PI;tip.position.y=.15;tip.visible=false;g.add(tip);
+  g.add(at(cyl(.03,.045,.18,std(0xd9d9d9,.4),12),0,.39,0));g.add(at(cyl(.075,.06,.75,body,16),0,.85,0));
+  g.add(at(cyl(.085,.085,.08,std(col,.5),16),0,1.26,0));g.add(at(cyl(.04,.04,.14,std(col,.5),12),0,1.37,0));g.add(at(cyl(.06,.06,.03,std(col,.5),12),0,1.45,0));
+  const hk=box(.05,.25,.14,body);hk.position.set(0,1.05,-.1);g.add(hk);
+  const lm=liq('#e6f2ff',.85);const l=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,10),lm);l.rotation.x=Math.PI;l.position.y=.07;l.visible=false;g.add(l);
+  g.add(band(.0755,.16,[label],.75,'#ffffff'));g.userData.p={tip,l,lm};return g}
+const MPS=[['p10','Микропипетка 0,5–10 мкл',[.5,10],[.5,1,1.5,2,2.5,4,5,6,10],0x8e44ad,'0,5–10'],['p20','Микропипетка 2–20 мкл',[2,20],[2,2.5,4,5,6,10,15,17.25,20],0xf1c40f,'2–20'],['p200','Микропипетка 20–200 мкл',[20,200],[20,24,25,50,69,96,100,200],0xf39c12,'20–200']];
+MPS.forEach(([id,n,rg,pre,col,lb],i)=>{const g=reg(id,mpBuild(col,lb),{x:-3.85+i*.45,z:-3.7,r:.16,h:1.5,kind:'mp',name:n,info:`Көлемі ${lb} мкл. 1) Ұштық қорабына апарып ұштық кигізіңіз. 2) Реактивке апарып көлемін таңдаңыз. 3) Пробиркаға апарып құйыңыз. 4) Ұштықты қалдық ыдысына тастаңыз.`,label:lb+' мкл'});
+  g.userData.rng=rg;g.userData.pre=pre;g.userData.tip=null;g.userData.load=null});
+// PCR tubes rack + tubes
+reg('prack',rackPCR(8),{x:-7.4,z:.5,r:.3,h:.2,drag:false,box:[2.7,.2,.5],kind:'rack',name:'ПТР-пробиркаларына арналған штатив',info:'0,2 мл ПТР-пробиркалары. Пробирканы осында қоясыз.'});
+zones.prack={kinds:['pt'],slots:[...Array(8)].map((_,k)=>V(-7.4-1.35+.3+k*.3,.17,.5)),occ:Array(8).fill(null),box:[-8.8,-6.0,.15,.85]};
+const PT=[];for(let i=0;i<6;i++){const s=zones.prack.slots[i];const t=reg('pt'+(i+1),pcrTube(),{x:s.x,y:s.y,z:s.z,r:.1,h:.42,kind:'pt',name:`${i+1}-ПТР-пробиркасы (0,2 мл)`,info:'ПТР қоспасын осында құрастырасыз. Түртсеңіз — құрамы мен концентрациялар.',label:String(i+1)});t.userData.restY=s.y;zones.prack.occ[i]=t;t.userData.slot={z:'prack',k:i};PT.push(t)}
+PT.forEach(t=>t.userData.label.userData.near=1);
+reg('mrack',rackPCR(2),{x:-5.5,z:.5,r:.3,h:.2,drag:false,box:[.9,.2,.5],kind:'rack',name:'1,5 мл пробиркаларға арналған штатив',info:'Мастер-миксті 1,5 мл пробиркада дайындауға болады.'});
+zones.mrack={kinds:['mt'],slots:[V(-5.65,.17,.5),V(-5.35,.17,.5)],occ:[null,null],box:[-6.0,-5.0,.15,.85]};
+const MT=[];for(let i=0;i<2;i++){const s=zones.mrack.slots[i];const t=microtube(null,{fill:0,cap:0xdfe6ee});t.userData.v=mkV();const m=reg('mt'+(i+1),t,{x:s.x,y:s.y,z:s.z,r:.12,h:.55,kind:'mt',name:`Мастер-микс пробиркасы ${i+1} (1,5 мл)`,info:'Бірнеше реакцияға ортақ қоспа (мастер-микс) дайындау үшін.',label:'М'+(i+1)});
+  m.userData.restY=s.y;zones.mrack.occ[i]=m;m.userData.slot={z:'mrack',k:i};m.userData.label.userData.near=1;MT.push(m)}
+const VESS=[...PT,...MT];
+// vortex
+const vortex=new THREE.Group();{vortex.add(at(box(.7,.3,.7,std(0x3d4a5c,.5)),0,.15,0));const cup=cyl(.16,.12,.12,std(0x1f1f1f,.7),18);cup.position.y=.36;vortex.add(cup);vortex.userData.cup=cup;vortex.add(at(cyl(.06,.06,.04,std(0x2ecc71,.4),12),.22,.31,.3))}
+reg('vortex',vortex,{x:-4.3,z:.5,r:.4,h:.45,drag:false,kind:'vortex',name:'Вортекс',info:'Пробирканы апарсаңыз, қоспа араластырылады.',label:'Вортекс'});
+// centrifuge
+const cfg=new THREE.Group();{cfg.add(at(cyl(.42,.46,.36,std(0xe9edf2,.4),28),0,.18,0));const lid=cyl(.4,.4,.06,new THREE.MeshPhysicalMaterial({color:0xbfd6ee,roughness:.1,transparent:true,opacity:.55}),28);lid.position.y=.39;cfg.add(lid);
+ const rot=new THREE.Group();for(let i=0;i<6;i++){const a=i*Math.PI/3;const b=cyl(.04,.04,.08,std(0x8a96a6,.4,.5),8);b.position.set(Math.cos(a)*.24,.33,Math.sin(a)*.24);rot.add(b)}cfg.add(rot);cfg.userData.rot=rot}
+reg('cfg',cfg,{x:-2.75,z:.5,r:.46,h:.45,drag:false,kind:'cfg',name:'Микроцентрифуга',info:'Пробирканы апарсаңыз, тамшылар түбіне тұндырылады (бірнеше секунд).',label:'Микроцентрифуга'});
+// waste
+const waste=new THREE.Group();{waste.add(at(cyl(.42,.36,.7,std(0x6f7c8c,.5,.3),28,true),0,.35,0));waste.add(at(cyl(.36,.36,.02,std(0x3a4350,.6)),0,.05,0));waste.add(band(.425,.28,['Қалдықтар'],.4,'#f6d365'))}
+reg('waste',waste,{x:-1.0,z:.5,r:.46,h:.75,drag:false,kind:'waste',name:'Қалдық ыдысы',info:'Пайдаланылған ұштықтарды, пробиркаларды және ерітінді қалдықтарын осында тастайсыз.',label:'Қалдық ыдысы'});
+// thermocycler
+const tcC=document.createElement('canvas');tcC.width=512;tcC.height=160;const tcG=tcC.getContext('2d');const tcT=new THREE.CanvasTexture(tcC);tcT.colorSpace=THREE.SRGBColorSpace;
+const tc=new THREE.Group();const TC={lid:false,run:false,prog:{ta:55,cyc:30},phase:'',cyc:0,T:22,el:0,total:0,tubes:[],done:false};
+{const m=std(0xe8ecf1,.45);tc.add(at(box(1.9,.75,1.5,m),0,.375,0));tc.add(at(box(1.0,.04,.6,std(0x9aa5b1,.3,.7)),0,.77,-.05));
+ const hm=std(0x3a4350,.6);for(let i=0;i<8;i++){const h=cyl(.065,.065,.02,hm,12);h.position.set(-.35+(i%4)*.235,.795,-.2+Math.floor(i/4)*.3);tc.add(h)}
+ const lid=new THREE.Group();const lb=box(1.6,.18,1.3,std(0xcfd6de,.4));lb.position.set(0,.09,.65);lid.add(lb);lid.position.set(0,.8,-.7);tc.add(lid);tc.userData.lid=lid;lid.rotation.x=-1.2;
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.4),new THREE.MeshBasicMaterial({map:tcT}));p.position.set(0,.42,.752);tc.add(p)}
+reg('tc',tc,{x:-1.35,z:-3.5,r:.9,h:1.0,drag:false,box:[1.9,.8,1.5],kind:'tc',name:'Амплификатор (термоциклер)',info:'ПТР-пробиркаларын блокқа қойыңыз. Түртіп, бағдарламаны (Ta, циклдер санын) таңдап, қақпақты жабыңыз да, іске қосыңыз.',label:'Амплификатор',ly:1.25});
+zones.tc={kinds:['pt'],slots:[...Array(8)].map((_,i)=>V(-1.15-.35+(i%4)*.235,.8,-3.4-.2+Math.floor(i/4)*.3)),occ:Array(8).fill(null),box:[-1.75,-.55,-3.8,-3.0]};
+function tcDraw(){tcG.fillStyle='#0d1b14';tcG.fillRect(0,0,512,160);tcG.fillStyle=TC.run?'#5dff9c':'#8fb5a0';tcG.font=`700 54px ${FONT}`;tcG.textBaseline='middle';tcG.fillText(`${Math.round(TC.T)} °C`,20,52);
+  tcG.font=`600 28px ${FONT}`;tcG.textAlign='right';tcG.fillText(TC.run?`${TC.phase}`:(TC.done?'аяқталды':'дайын'),492,52);tcG.textAlign='left';
+  tcG.fillText(TC.run?`цикл ${TC.cyc}/${TC.prog.cyc} · ${Math.max(0,Math.ceil(TC.total-TC.el))} мин`:`Ta ${TC.prog.ta} °C · ${TC.prog.cyc} цикл`,20,118);tcT.needsUpdate=true}
+tcDraw();
+
+/* ---------- electrophoresis zone ---------- */
+// scale + boat
+const scC=document.createElement('canvas');scC.width=256;scC.height=96;const scG=scC.getContext('2d');const scT=new THREE.CanvasTexture(scC);scT.colorSpace=THREE.SRGBColorSpace;
+const scale=new THREE.Group();{scale.add(at(box(1.0,.2,1.0,std(0xe9edf2,.4)),0,.1,0));scale.add(at(cyl(.38,.38,.03,std(0xb8c2cc,.3,.7),28),0,.215,-.08));
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(.6,.2),new THREE.MeshBasicMaterial({map:scT}));p.rotation.x=-.5;p.position.set(0,.205,.43);scale.add(p)}
+reg('scale',scale,{x:.95,z:-3.55,r:.5,h:.25,drag:false,box:[1,.25,1],kind:'scale',name:'Аналитикалық таразы',info:'Өлшеу табақшасы таразыда тұр. Агароза ыдысын табақшаға апарып, массасын таңдаңыз.',label:'Таразы'});
+const boat=new THREE.Group();{boat.add(at(box(.42,.05,.42,std(0xf4f4f4,.6)),0,.025,0));const hp=new THREE.Mesh(new THREE.SphereGeometry(.14,14,10),std(0xfafafa,.9));hp.scale.y=.35;hp.position.y=.05;hp.visible=false;boat.add(hp);boat.userData.heap=hp}
+reg('boat',boat,{x:.95,y:.23,z:-3.63,r:.25,h:.12,kind:'boat',name:'Өлшеу табақшасы',info:'Агарозаны осында өлшейсіз, содан кейін колбаға саласыз.',label:'Табақша'});items.boat.userData.restY=.23;
+const BOAT={g:0};
+function scDraw(){scG.fillStyle='#0d1b14';scG.fillRect(0,0,256,96);scG.fillStyle='#b8ffd2';scG.font=`700 50px ${FONT}`;scG.textAlign='center';scG.textBaseline='middle';const on=wp(items.boat).distanceTo(BOATPOS)<.4;scG.fillText(`${fmt(on?BOAT.g:0,2)} г`,128,50);scT.needsUpdate=true}
+// agarose jar
+const agar=new THREE.Group();{agar.add(at(cyl(.3,.3,.6,std(0xf7f7f7,.5),24),0,.3,0));agar.add(at(cyl(.31,.31,.12,std(0x2b4c7e,.5),24),0,.66,0));agar.add(band(.302,.3,['Агароза','ДНҚ үшін'],.3,'#ffffff'))}
+reg('agar',agar,{x:2.15,z:-3.55,r:.32,h:.72,kind:'agar',name:'Агароза (ұнтақ)',info:'Таразыдағы өлшеу табақшасына апарып, массасын таңдаңыз.',label:'Агароза'});
+// TAE bottle
+const tae=new THREE.Group();{const b=cyl(.36,.36,1.0,GLASS,28);b.position.y=.5;tae.add(b);const l=cyl(.33,.33,.75,liq('#e8f4ff',.35));l.position.y=.4;l.renderOrder=1;tae.add(l);tae.add(at(cyl(.16,.16,.18,std(0x1f6fb2,.5)),0,1.1,0));tae.add(band(.362,.35,['TAE-буфер','1×'],.55,'#ffffff'))}
+reg('tae',tae,{x:3.0,z:-3.55,r:.38,h:1.2,kind:'tae',name:'1× TAE-буфер (трис-ацетат-ЭДТА)',info:'Өлшеуіш цилиндрге апарып, көлемін өлшейсіз. Электрофорез камерасына тікелей құясыз.',label:'TAE 1×'});
+// cylinder
+const cylg=new THREE.Group();const CYL={ml:0};{const w=cyl(.13,.13,1.1,GLASS,20,true);w.position.y=.6;cylg.add(w);cylg.add(at(cyl(.24,.24,.05,GLASS,20),0,.025,0));
+ const l=cyl(.115,.115,1,liq('#e8f4ff',.5));l.geometry.translate(0,.5,0);l.position.y=.06;l.scale.y=.001;l.visible=false;cylg.add(l);cylg.userData.l=l;
+ const mk=new THREE.MeshBasicMaterial({color:0x333333});for(let i=1;i<=10;i++){const t=box(.06,.006,.002,mk);t.position.set(0,.06+i*.1,.131);cylg.add(t)}}
+reg('cyl',cylg,{x:3.8,z:-3.55,r:.26,h:1.2,kind:'cyl',name:'Өлшеуіш цилиндр 100 мл',info:'TAE-буферді өлшеп, колбаға құясыз.',label:'Цилиндр 100 мл'});
+// flask
+const flask=new THREE.Group();const FL={agar:0,tae:0,T:20,diss:0,stain:false,boil:0,solid:false};
+{const b=new THREE.Mesh(new THREE.CylinderGeometry(.14,.5,.8,28,1,true),GLASS);b.position.y=.4;flask.add(b);flask.add(at(cyl(.5,.5,.02,GLASS),0,.01,0));const n=cyl(.14,.14,.3,GLASS,20,true);n.position.y=.95;flask.add(n);
+ const lm=liq('#eef6ff',.5);const l=new THREE.Mesh(new THREE.CylinderGeometry(.4,.48,1,24),lm);l.geometry.translate(0,.5,0);l.position.y=.02;l.scale.y=.001;l.visible=false;l.renderOrder=1;flask.add(l);flask.userData.l=l;flask.userData.lm=lm}
+reg('flask',flask,{x:4.65,z:-3.55,r:.52,h:1.1,kind:'flask',name:'Колба 250 мл',info:'Агароза мен TAE-буферді осында араластырып, микротолқынды пеште ерітесіз.',label:'Колба'});
+function flaskLook(){const l=flask.userData.l;const h=Math.min(.55,FL.tae/100*.3);l.visible=FL.tae>0;l.scale.y=Math.max(.001,h);
+  const c=FL.agar>0&&FL.diss<1?'#f4f4f4':(FL.stain?'#ffe9b3':'#eef6ff');flask.userData.lm.color.set(c);flask.userData.lm.opacity=FL.agar>0&&FL.diss<1?.75:FL.solid?.8:.5}
+// microwave
+const mwC=document.createElement('canvas');mwC.width=256;mwC.height=96;const mwG=mwC.getContext('2d');const mwT=new THREE.CanvasTexture(mwC);mwT.colorSpace=THREE.SRGBColorSpace;
+const mw=new THREE.Group();const MW={on:false,left:0,has:false};
+{mw.add(at(box(2.2,1.25,1.4,std(0xe6e9ee,.4)),0,.625,0));const door=box(1.45,.95,.04,new THREE.MeshPhysicalMaterial({color:0x1b2430,roughness:.1,transparent:true,opacity:.55}));door.position.set(-.3,.62,.71);mw.add(door);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(.45,.17),new THREE.MeshBasicMaterial({map:mwT}));p.position.set(.72,.95,.711);mw.add(p);
+ for(let i=0;i<3;i++)mw.add(at(cyl(.05,.05,.03,std(0x7f8c8d,.4),12),.72,.62-i*.2,.72).rotateX(Math.PI/2));
+ const lg=new THREE.PointLight(0xffd28a,0,2);lg.position.set(-.3,.9,0);mw.add(lg);mw.userData.lg=lg}
+reg('mw',mw,{x:6.75,z:-3.5,r:1,h:1.3,drag:false,box:[2.2,1.25,1.4],kind:'mw',name:'Микротолқынды пеш',info:'Колбаны пешке апарып қойыңыз, содан кейін пешті түртіп, қыздыру уақытын таңдаңыз.',label:'Микротолқынды пеш',ly:1.4});
+const MWPOS=V();
+function mwDraw(){mwG.fillStyle='#0d1b14';mwG.fillRect(0,0,256,96);mwG.fillStyle=MW.on?'#5dff9c':'#8fb5a0';mwG.font=`700 50px ${FONT}`;mwG.textAlign='center';mwG.textBaseline='middle';const s=Math.ceil(MW.left*60);mwG.fillText(MW.on?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'0:00',128,50);mwT.needsUpdate=true}mwDraw();
+// stain
+const stain=bottle('#ffb347',['SYBR Safe','10 000×'],{dropper:true,r:.18,h:.5,amber:true});
+reg('stain',stain,{x:8.55,z:-3.55,r:.22,h:.85,kind:'stain',name:'ДНҚ бояғышы (SYBR Safe, 10 000×)',info:'Ерітілген, 55–60 °C-қа дейін суытылған агарозаға 10 мкл (1:10 000) қосылады. Қолғаппен жұмыс істеңіз.',label:'Бояғыш'});
+// loading dye and marker
+reg('lrack',rackPCR(2),{x:9.3,z:-3.55,r:.3,h:.2,drag:false,box:[.9,.2,.5],kind:'rack',name:'Штатив',info:'Жүктеу буфері мен ДНҚ-маркер.'});
+[['dye',0x3d63d6,9.15],['mk',0x4b56c9,9.45]].forEach(([k,c,x])=>{const g=reg('r_'+k,microtube(k,{cap:c,fill:.4}),{x,y:.17,z:-3.55,r:.13,h:.55,drag:false,kind:'rt',name:SUB[k].n,info:k==='dye'?'6× жүктеу буфері: 5 мкл ПТР өніміне 1 мкл қосылады. Глицерин үлгіні ұяшыққа батырады, бояғыш жылжуды көрсетеді.':'Ұзындығы белгілі фрагменттер: 100, 200, …, 1000 және 1500 жн (500 және 1000 жн жолақтары ашығырақ). Жүктеу буфері қосылған: 5 мкл тікелей ұяшыққа енгізіледі.',label:SUB[k].s});g.userData.sub=k;g.userData.contam=false;g.userData.label.userData.near=1});
+// casting tray + gel
+const GL=1.25,GW=.86;// gel length (x, 90 mm) and width (z)
+const gelC=document.createElement('canvas');gelC.width=600;gelC.height=420;const gelG=gelC.getContext('2d');const gelT=new THREE.CanvasTexture(gelC);gelT.colorSpace=THREE.SRGBColorSpace;
+const tray=new THREE.Group();const GEL={poured:false,pct:0,stain:false,pourT:0,set:false,comb:true,wells:Array(8).fill(null),run:0,img:null,where:'table'};
+{const m=new THREE.MeshPhysicalMaterial({color:0xdfe9f2,roughness:.15,transparent:true,opacity:.55});tray.add(at(box(GL+.12,.04,GW+.1,m),0,.02,0));
+ for(const s of [-1,1])tray.add(at(box(.04,.14,GW+.1,m),s*(GL/2+.04),.07,0));
+ const gel=new THREE.Mesh(new THREE.BoxGeometry(GL,.05,GW),[0,0,new THREE.MeshStandardMaterial({map:gelT,emissiveMap:gelT,emissive:0x000000,roughness:.3,transparent:true,opacity:.92}),0,0,0].map(x=>x||new THREE.MeshStandardMaterial({color:0xdbe9f5,roughness:.3,transparent:true,opacity:.6})));
+ gel.position.y=.065;gel.visible=false;tray.add(gel);tray.userData.gel=gel;
+ const comb=new THREE.Group();comb.add(at(box(.05,.08,GW+.16,std(0x2b2b2b,.5)),0,.17,0));for(let i=0;i<8;i++){const t=box(.03,.1,.06,std(0x2b2b2b,.5));t.position.set(0,.09,-GW/2+.08+i*(GW-.16)/7);comb.add(t)}
+ comb.position.x=-GL/2+.1;tray.add(comb);tray.userData.comb=comb}
+reg('tray',tray,{x:1.3,z:.55,r:.62,h:.2,box:[GL+.15,.2,GW+.12],kind:'tray',name:'Гель құюға арналған науа (тарағымен)',info:'Ерітілген және суытылған агарозаны осы науаға құясыз. Гель 20 минутта қатады, содан кейін тарақты алып, науаны камераға қоясыз.',label:'Гель науасы'});
+// chamber
+const chamber=new THREE.Group();const CH={buf:false,lid:false,tray:false};
+{const gm=new THREE.MeshPhysicalMaterial({color:0xcfe3f5,roughness:.08,transparent:true,opacity:.35,depthWrite:false});chamber.add(at(box(2.5,.04,1.1,gm),0,.02,0));
+ for(const s of [-1,1]){chamber.add(at(box(.04,.4,1.1,gm),s*1.25,.2,0));chamber.add(at(box(2.5,.4,.04,gm),0,.2,s*.55))}
+ chamber.add(at(box(1.4,.1,1.0,std(0xb9c7d6,.4)),0,.05,0));
+ const el=(c,x)=>{const w=cyl(.012,.012,1.0,std(0xdddddd,.2,.9),8);w.rotation.x=Math.PI/2;w.position.set(x,.08,0);chamber.add(w);const k=cyl(.07,.07,.14,std(c,.4),12);k.position.set(x,.47,.45);chamber.add(k)};el(0x1a1a1a,-1.1);el(0xc0392b,1.1);
+ const bl=box(2.42,.3,1.02,liq('#dbeeff',.3));bl.position.y=.2;bl.visible=false;bl.renderOrder=1;chamber.add(bl);chamber.userData.buf=bl;
+ const lid=box(2.56,.05,1.16,new THREE.MeshPhysicalMaterial({color:0xd6e6f5,roughness:.08,transparent:true,opacity:.35,depthWrite:false}));lid.position.y=.43;lid.visible=false;chamber.add(lid);chamber.userData.lid=lid;
+ const bub=new THREE.Group();const bm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7});for(let i=0;i<24;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.012,6,4),bm);s.userData.x=i<12?-1.1:1.1;s.userData.ph=Math.random();bub.add(s)}bub.visible=false;chamber.add(bub);chamber.userData.bub=bub;
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(.5,.16),new THREE.MeshBasicMaterial({map:canvasTex(256,80,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#1a1a1a';g.font=`700 44px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('(–)   →   (+)',w/2,h/2)})}));sg.position.set(0,.3,.562);chamber.add(sg)}
+reg('chamber',chamber,{x:4.1,z:.55,r:1,h:.5,drag:false,box:[2.5,.45,1.1],kind:'chamber',name:'Горизонталь электрофорез камерасы',info:'Гелі бар науаны осында қоясыз (ұяшықтар катод (–) жағында). Гельді TAE-буфер 3–5 мм жабуы керек. Үлгілерді микропипеткамен ұяшықтарға енгізесіз.',label:'Электрофорез камерасы'});
+// power supply
+const psC=document.createElement('canvas');psC.width=320;psC.height=120;const psG=psC.getContext('2d');const psT=new THREE.CanvasTexture(psC);psT.colorSpace=THREE.SRGBColorSpace;
+const ps=new THREE.Group();const PS={on:false,V:110,t:0};
+{ps.add(at(box(1.1,.5,.8,std(0x3d4a5c,.5)),0,.25,0));const p=new THREE.Mesh(new THREE.PlaneGeometry(.75,.28),new THREE.MeshBasicMaterial({map:psT}));p.position.set(0,.3,.401);ps.add(p);
+ ps.add(at(cyl(.045,.045,.05,std(0x1a1a1a,.4),10).rotateX(Math.PI/2),-.35,.1,.41));ps.add(at(cyl(.045,.045,.05,std(0xc0392b,.4),10).rotateX(Math.PI/2),.35,.1,.41))}
+reg('ps',ps,{x:6.6,z:.55,r:.6,h:.55,drag:false,box:[1.1,.5,.8],kind:'ps',name:'Ток көзі',info:'Түртіп, кернеуді таңдайсыз және қосасыз. Қосу үшін камераның қақпағы жабық, гельде буфер болуы керек.',label:'Ток көзі'});
+function psDraw(){psG.fillStyle='#0d1b14';psG.fillRect(0,0,320,120);psG.fillStyle=PS.on?'#5dff9c':'#8fb5a0';psG.font=`700 46px ${FONT}`;psG.textBaseline='middle';psG.fillText(`${PS.V} В`,16,40);
+  psG.font=`600 28px ${FONT}`;psG.fillText(PS.on?`қосулы · ${fmtMin(PS.t)}`:`өшірулі${PS.t>0?' · '+fmtMin(PS.t):''}`,16,92);psT.needsUpdate=true}psDraw();
+// transilluminator
+const trans=new THREE.Group();const TR={shield:false,light:false};
+{trans.add(at(box(1.8,.32,1.3,std(0x2b2f36,.5)),0,.16,0));const gl=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.05),new THREE.MeshBasicMaterial({color:0x10141c}));gl.rotation.x=-Math.PI/2;gl.position.y=.322;trans.add(gl);trans.userData.gl=gl;
+ const sh=new THREE.Group();const sm=new THREE.MeshPhysicalMaterial({color:0xff8a1f,roughness:.1,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});const sp=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.2),sm);sp.rotation.x=-Math.PI/2;sp.position.set(0,.3,.6);sh.add(sp);sh.position.set(0,.34,-.65);trans.add(sh);trans.userData.sh=sh;sh.rotation.x=-1.3;
+ const lg=new THREE.PointLight(0x5ad1ff,0,2.5);lg.position.y=.6;trans.add(lg);trans.userData.lg=lg}
+reg('trans',trans,{x:8.6,z:.55,r:.9,h:.4,drag:false,box:[1.8,.35,1.3],kind:'trans',name:'Трансиллюминатор (көк жарық, гель-құжаттау)',info:'Науаны гельімен осында қойыңыз. Түртіп, қорғаныс қалқанын жабасыз және жарықты қосасыз.',label:'Трансиллюминатор'});
+Object.values(items).forEach(o=>{if(['tips','mp'].includes(o.userData.kind)&&o.userData.label)o.userData.label.userData.near=1});
+
+/* ================= device sizes ================= */
+const SZ={tc:1.4,vortex:1.6,cfg:1.8,scale:1.4,mw:1.25,ps:1.4,trans:1.3,chamber:1.3,tray:1.3,tips:1.2};
+for(const k in SZ){const g=items[k],f=SZ[k];g.scale.setScalar(f);g.userData.r*=f;g.userData.h*=f;const lb=g.userData.label;if(lb)lb.userData.bs=lb.userData.bs.map(x=>x/f)}
+scene.updateMatrixWorld(true);
+zones.tc.slots=[...Array(8)].map((_,i)=>tc.localToWorld(V(-.35+(i%4)*.235,.8,-.2+Math.floor(i/4)*.3)));
+{const xs=zones.tc.slots.map(p=>p.x),zs=zones.tc.slots.map(p=>p.z);zones.tc.box=[Math.min(...xs)-.3,Math.max(...xs)+.3,Math.min(...zs)-.3,Math.max(...zs)+.3]}
+MWPOS.copy(mw.localToWorld(V(-.3,.08,0)));
+const BOATPOS=scale.localToWorld(V(0,.23,-.08));boat.position.copy(BOATPOS);boat.userData.restY=BOATPOS.y;
+const TRAY_CH=chamber.localToWorld(V(0,.1,0)),TRAY_TR=trans.localToWorld(V(0,.33,0));
+{const mkC=(a,b,c)=>{const cv=new THREE.CatmullRomCurve3([a,V((a.x+b.x)/2,.05,(a.z+b.z)/2+.6),b]);const m=new THREE.Mesh(new THREE.TubeGeometry(cv,24,.022,6),std(c,.5));scene.add(m)};
+ mkC(ps.localToWorld(V(-.35,.1,.43)),chamber.localToWorld(V(-1.1,.47,.45)),0x1a1a1a);mkC(ps.localToWorld(V(.35,.1,.43)),chamber.localToWorld(V(1.1,.47,.45)),0xc0392b)}
+
+
+/* ================= results & log ================= */
+const RES={};
+const toastEl=$('#toast');let toastTO;
+function toast(msg,kind=''){toastEl.textContent=msg;toastEl.className='show '+kind;clearTimeout(toastTO);toastTO=setTimeout(()=>toastEl.className=kind,kind==='warn'?3600:4200)}
+const logEl=$('#logl');
+function log(msg){const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=fmtMin(G);li.append(tm,msg);logEl.querySelector('.empty')?.remove();logEl.prepend(li)}
+function rec(key,obs,extra){if(RES[key])return;RES[key]={obs,...extra};log(obs);toast(obs,'ok');renderRes();renderEx()}
+
+/* ================= PCR model ================= */
+const CYCF={25:.45,30:1,35:1.25};
+function conc(v){const V=tot(v)||1;return {V:tot(v),buf:ml(v,'buf')*10/V,mg:ml(v,'mg')*25/V,dntp:ml(v,'dntp')*10000/V,taq:ml(v,'taq')*5,P:Object.fromEntries(['F1','F2','F3','F4','R1','R2'].map(k=>[k,ml(v,k)*10/V]))}}
+const primersIn=v=>{const k=conc(v);return ['F1','F2','F3','F4','R1','R2'].filter(p=>k.P[p]>=.1)};
+function tubeKind(v){if(ml(v,'pos')>0)return 'pos';if(ml(v,'dna')>0)return 'sample';if(tot(v)>0)return 'neg';return null}
+function mixOK(v){const k=conc(v);return k.V>=23&&k.V<=27.5&&k.buf>=.8&&k.buf<=1.2&&k.mg>=1.2&&k.mg<=2.2&&k.dntp>=150&&k.dntp<=260&&k.P.F1>=.3&&k.P.F1<=.5&&k.P.R1>=.3&&k.P.R1<=.5&&k.taq>=.8&&k.taq<=3&&
+  primersIn(v).length===2}
+function amplify(v,Ta,cyc){const k=conc(v);const out={};const why=[];
+  if(k.V<15)why.push('көлемі тым аз');if(k.V>60)why.push('көлемі тым көп');
+  if(k.buf<.5)why.push('буфер жеткіліксіз');if(k.mg<.8)why.push('Mg²⁺ жеткіліксіз');if(k.dntp<50)why.push('dNTP жоқ');if(k.taq<.3)why.push('Taq-полимераза жоқ');
+  const Fs=['F1','F2','F3','F4'].filter(p=>k.P[p]>=.1),Rs=['R1','R2'].filter(p=>k.P[p]>=.1);if(!Fs.length&&!Rs.length)why.push('праймерлер жоқ');
+  if(why.length)return {bands:out,why};
+  const fc=CYCF[cyc]||1;const addB=(bp,I)=>{out[bp]=(out[bp]||0)+I*fc};const tmpl=hasDNA(v);
+  if(tmpl&&Rs.includes('R1'))for(const F of Fs){const size={F1:230,F4:230,F2:140}[F];if(!size)continue;const m=Math.min(TM[F],TM.R1);
+    let e=Ta<=m-2?1:Ta<=m+1?.35:0;if(ml(v,'dna')+ml(v,'pos')<=0)e*=.7;if(e>0){addB(size,e);if(Ta<=46){addB(410,.35*e);addB(160,.3*e)}}}
+  if(Ta<=48)addB(55,.3);if(Fs.includes('F3'))addB(40,.75);if(k.mg>3.5&&tmpl)addB(620,.3);
+  return {bands:out,why}}
+function bandsTxt(b){const ks=Object.keys(b).filter(x=>b[x]>.02).map(Number).sort((a,c)=>c-a);return ks.length?ks.map(x=>x+' жн').join(', '):'өнім жоқ'}
+function tubeDesc(t){const v=t.userData.v;const pr=primersIn(v);const kd=tubeKind(v);const base=kd==='pos'?'оң бақылау':kd==='sample'?'ПТР өнімі':kd==='neg'?'теріс бақылау':'бос';
+  return `${t.userData.name.split(' (')[0]}: ${base}${pr.length?' ('+pr.join('+')+')':''}${v.amp?`, Ta ${v.amp.ta} °C, ${v.amp.cyc} цикл`:''}`}
+
+/* ================= thermocycler ================= */
+function tcTubes(){return zones.tc.occ.filter(Boolean)}
+function tcStart(){if(TC.run)return toast('Бағдарлама жүріп жатыр.','warn');if(!TC.lid)return toast('Алдымен амплификатордың қақпағын жабыңыз.','warn');
+  const ts=tcTubes();if(!ts.length)return toast('Блокта пробирка жоқ. ПТР-пробиркаларын амплификаторға қойыңыз.','warn');
+  for(const t of ts){const v=t.userData.v;if(tot(v)<=0)return toast(`${t.userData.name} бос.`,'warn');if(!v.vort||!v.spin)return toast(`${t.userData.name}: алдымен вортексте араластырып, микроцентрифугада тұндырыңыз.`,'warn')}
+  const nw=ts.filter(t=>!t.userData.v.amp);if(!nw.length)return toast('Блоктағы пробиркалар амплификацияланып қойған.','warn');
+  const kinds=nw.map(t=>t.userData.v).filter(mixOK).map(tubeKind);const negOK=nw.some(t=>{const v=t.userData.v;return tubeKind(v)==='neg'&&mixOK(v)});
+  if(kinds.includes('sample')&&kinds.includes('pos')&&negOK)rec('mix','ПТР қоспасы (25 мкл) дайындалды: зерттелетін үлгі, оң бақылау және теріс бақылау; барлық компоненттердің соңғы концентрациялары 7-кестеге сәйкес.');
+  TC.tubes=nw;TC.run=true;TC.done=false;TC.el=0;TC.total=3+TC.prog.cyc*1.5+5;log(`Амплификатор іске қосылды: Ta ${TC.prog.ta} °C, ${TC.prog.cyc} цикл (${nw.length} пробирка).`);toast(`ПТР басталды: шамамен ${Math.round(TC.total)} мин. Уақытты жылдамдатуға болады.`);refreshInfo(true)}
+function tcSim(dt){if(!TC.run){TC.T+=(22-TC.T)*Math.min(1,dt*.6);return}
+  TC.el+=dt;const e=TC.el,c=TC.prog.cyc;
+  if(e<3){TC.phase='Бастапқы денатурация';TC.T=95;TC.cyc=0}
+  else if(e<3+c*1.5){const k=(e-3)/1.5;TC.cyc=Math.floor(k)+1;const f=k-Math.floor(k);if(f<1/3){TC.phase='Денатурация';TC.T=95}else if(f<2/3){TC.phase='Жабысу';TC.T=TC.prog.ta}else{TC.phase='Элонгация';TC.T=72}}
+  else if(e<TC.total){TC.phase='Соңғы элонгация';TC.T=72;TC.cyc=c}
+  else tcFinish()}
+function tcFinish(){TC.run=false;TC.done=true;TC.phase='';TC.T=4;const ta=TC.prog.ta,cyc=TC.prog.cyc;
+  for(const t of TC.tubes){const v=t.userData.v;const r=amplify(v,ta,cyc);v.amp={ta,cyc,why:r.why};const V=tot(v);for(const b in r.bands)v.bands[b]=(v.bands[b]||0)+r.bands[b]*V;
+    log(`${t.userData.name}: амплификация аяқталды (Ta ${ta} °C, ${cyc} цикл).`);
+    const kd=tubeKind(v),pr=primersIn(v).join('+');
+    if(kd==='sample'&&pr==='F1+R1'&&r.bands[230]>.5){if(ta>=48&&ta<=52&&cyc>=30)rec('amp_opt',`Зерттелетін үлгі амплификацияланды: Ta ${ta} °C, ${cyc} цикл (F1 + R1).`,{ta});if(ta<=46)rec('amp_low',`Төмен жабысу температурасында (Ta ${ta} °C) ПТР қайталанды.`,{ta})}}
+  TC.tubes=[];toast('ПТР аяқталды. Блок 4 °C-та. Қақпақты ашып, пробиркаларды алыңыз.','ok');refreshInfo(true)}
+
+/* ================= gel & electrophoresis ================= */
+const AB=[[.7,150,38],[1,136,36],[1.5,120,34],[2,104,31]];
+function abFor(p){p=Math.min(2,Math.max(.7,p));for(let i=0;i<AB.length-1;i++){const [p0,a0,b0]=AB[i],[p1,a1,b1]=AB[i+1];if(p<=p1){const k=(p-p0)/(p1-p0);return [a0+(a1-a0)*k,b0+(b1-b0)*k]}}return [104,31]}
+function dist(bp){const [A,B]=abFor(GEL.pct);return Math.max(0,(GEL.run/35)*(A-B*Math.log10(bp)))}
+const MKB=[1500,1000,900,800,700,600,500,400,300,200,100];
+function laneBands(w){if(!w||w.lost)return [];const L=[];if(w.mk>0)for(const bp of MKB)L.push({bp,I:(bp===500||bp===1000?1:.55)*w.mk/5});for(const b in w.bands){const I=w.bands[b]/5;if(I>.02)L.push({bp:+b,I})}return L}
+const GPX=600/90;// px per mm on 3D texture
+function gelDraw(){const g=gelG,W=600,H=420;const uv=GEL.where==='trans'&&TR.light;
+  g.fillStyle=uv?'#05070b':'#cfe2f2';g.fillRect(0,0,W,H);const lane=i=>H*(i+.5)/8;const x0=6*GPX;
+  if(!GEL.comb)for(let i=0;i<8;i++){g.fillStyle=uv?'#11161f':'#9fb6cc';g.fillRect(x0-10,lane(i)-16,8,32)}
+  if(uv){if(GEL.stain)for(let i=0;i<8;i++){for(const b of laneBands(GEL.wells[i])){const d=dist(b.bp);if(d>88)continue;const a=Math.min(1,b.I);g.fillStyle=`rgba(190,255,150,${.25+.75*a})`;g.shadowColor='#9dff7a';g.shadowBlur=12*a;g.fillRect(x0+d*GPX-3,lane(i)-15,6,30);g.shadowBlur=0}}}
+  else for(let i=0;i<8;i++){const w=GEL.wells[i];if(!w||w.lost||!w.dye)continue;const d=dist(45);g.fillStyle='rgba(60,90,210,.75)';if(d<88)g.fillRect(x0+d*GPX-4,lane(i)-14,8,28);const d2=dist(4000);g.fillStyle='rgba(40,140,160,.55)';if(GEL.run>0&&d2<88)g.fillRect(x0+d2*GPX-3,lane(i)-14,6,28);if(GEL.run<.2){g.fillStyle='rgba(60,90,210,.85)';g.fillRect(x0-10,lane(i)-16,8,32)}}
+  gelT.needsUpdate=true;const gm=tray.userData.gel.material[2];gm.opacity=uv?1:.85;gm.emissive.set(uv?0xffffff:0x000000);gm.color.set(uv?0x222222:0xffffff);trans.userData.gl.material.color.set(TR.light?0x1a6fd0:0x10141c)}
+function wellPick(){return choose('Ұяшықты таңдаңыз','Ұяшықтар катод (–) жағында, сол жақтан оңға қарай 1–8.',GEL.wells.map((w,i)=>({l:`${i+1}${w?' ●':''}`,v:i+1})))}
+function captureImage(){if(GEL.where!=='trans'||!TR.light)return;if(!GEL.poured)return;
+  GEL.img=GEL.wells.map((w,i)=>w?{i,name:w.name,desc:w.desc,mk:w.mk>0,lost:!!w.lost,bands:GEL.stain?laneBands(w).map(b=>({...b,d:dist(b.bp)})).filter(b=>b.d<=88&&b.d>.5):[]}:null);
+  GEL.imgInfo={pct:GEL.pct,run:GEL.run,stain:GEL.stain};gelDraw();
+  if(!GEL.stain){toast('Гельде жолақтар көрінбейді: агарозаға бояғыш қосылмаған.','warn');log('Электрофореграмма: жолақтар көрінбеді — гель боялмаған.');drawGelPanel();return}
+  rec('gel_img','Электрофореграмма трансиллюминаторда қаралды және суретке түсірілді.');drawGelPanel();renderRes()}
+
+/* ================= animation helpers (domain) ================= */
+async function shakeIn(o,dev,kind){const st=o.userData.ret||save(o);free(o);const p=wp(dev);const hy=dev.userData.h;await moveTo(o,V(p.x,hy+1,p.z),.25);await moveTo(o,V(p.x,kind==='cfg'?hy*.72:hy*.92,p.z),.2);
+  if(kind==='vortex'){const cup=vortex.userData.cup;await tween(1.0,k=>{const a=Math.sin(k*60)*.05*(1-k*.3);o.position.x=p.x+a;cup.position.x=a})}
+  else{const r=cfg.userData.rot;await tween(1.4,k=>{r.rotation.y=k*k*40})}
+  await moveTo(o,V(p.x,hy+1,p.z),.2);await restore(o,st)}
+function setMP(p){const u=p.userData,pp=u.p;pp.tip.visible=!!u.tip;pp.l.visible=!!u.load;if(u.load)pp.lm.color.set(vesselLook({c:u.load.c}))}
+async function mpDip(p,t,depth=.25,hold=.25){const st=p.userData.ret||save(p);free(p);const tp=wp(t);const top=tp.y+t.userData.h;
+  await moveTo(p,V(p.position.x,Math.max(p.position.y,top+.4),p.position.z),.15);await moveTo(p,V(tp.x,top+.25,tp.z),.28);await moveTo(p,V(tp.x,top-depth,tp.z),.2);await wait(hold);await moveTo(p,V(tp.x,top+.4,tp.z),.18);await restore(p,st)}
+
+/* ================= rules ================= */
+const OK=run=>({ok:true,run}),NO=msg=>({ok:false,msg});
+const isVess=k=>k==='pt'||k==='mt';
+const capOf=t=>t.userData.kind==='pt'?200:1500;
+async function pickVol(p,max){const u=p.userData;const opts=u.pre.filter(x=>x>=u.rng[0]&&x<=u.rng[1]&&x<=max+1e-6);if(!opts.length)return null;
+  return choose(p.userData.name,'Қанша мкл аласыз?',opts.map(x=>({l:fmt(x,x%1?2:0).replace(/,?0+$/,'').replace(/,$/,'')+' мкл',v:x})))}
+function rule(s,t){const sk=s.userData.kind,T2=t.userData.kind;
+  if(sk==='mp'){const u=s.userData;
+    if(T2==='tips'){if(u.tip)return NO('Ұштық кигізілген. Пайдаланылған ұштықты қалдық ыдысына тастаңыз.');return OK(async()=>{await mpDip(s,t,.1,.2);u.tip={src:null,dna:false};setMP(s);toast(`${u.name}: жаңа стерильді ұштық кигізілді.`)})}
+    if(T2==='waste'){if(!u.tip)return NO('Пипеткада ұштық жоқ.');return OK(async()=>{await mpDip(s,t,.2,.15);u.tip=null;u.load=null;setMP(s);toast('Ұштық қалдық ыдысына тасталды.')})}
+    if(!['rt','pt','mt','chamber'].includes(T2))return null;
+    if(!u.tip)return NO('Алдымен ұштық кигізіңіз: пипетканы ұштық қорабына апарыңыз.');
+    if(T2==='rt'){if(u.load)return NO('Пипеткада ерітінді бар — алдымен оны пробиркаға құйыңыз.');const sub=t.userData.sub;
+      return OK(async()=>{const vol=await pickVol(s,9999);if(!vol)return restore(s,u.ret);
+        if(u.tip.src&&u.tip.src!==t.userData.id){toast('Ұштық ауыстырылмады! Әр реактивтен кейін жаңа ұштық алыңыз — әйтпесе реактивтер ластанады.','warn');log(`Ескерту: ${SUB[sub].n} пайдаланылған ұштықпен алынды.`);if(u.tip.dna&&!t.userData.contam){t.userData.contam=true;log(`${SUB[sub].n} ДНҚ-мен ластанды.`)}}
+        await mpDip(s,t,.3,.25);u.load={c:{[sub]:vol},bands:{},trace:t.userData.contam?1:0,from:SUB[sub].n,vol};u.tip.src=t.userData.id;u.tip.dna=u.tip.dna||sub==='dna'||sub==='pos'||t.userData.contam;setMP(s);
+        if(sub==='taq'&&vol<1)toast('Ферментті мұздың үстінде, соңынан қосыңыз. 0,25 мкл-ді дәл өлшеу қиын — бірнеше реакцияға мастер-микс дайындаған дұрыс.');else toast(`${fmt(vol,vol%1?2:0)} мкл ${SUB[sub].n} алынды. Енді пробиркаға апарыңыз.`)})}
+    if(isVess(T2)){const v=t.userData.v;
+      if(u.load)return OK(async()=>{const L=u.load;if(tot(v)+L.vol>capOf(t)){toast('Пробиркаға сыймайды.','warn');return restore(s,u.ret)}
+        await mpDip(s,t,.18,.3);if(u.tip.src&&u.tip.src.startsWith('tube:')&&u.tip.src!=='tube:'+t.userData.id&&u.tip.dna)v.trace+=1;
+        addLoad(v,L);u.load=null;u.tip.src='tube:'+t.userData.id;u.tip.dna=hasDNA(v);setMP(s);setTubeLook(t);log(`${t.userData.name}ға ${fmt(L.vol,L.vol%1?2:0)} мкл ${L.from} қосылды.`);refreshInfo()});
+      if(tot(v)<=0)return NO('Пробирка бос.');
+      return OK(async()=>{const vol=await pickVol(s,tot(v));if(!vol){toast('Пробиркадағы көлем бұл пипеткаға аз.','warn');return restore(s,u.ret)}
+        if(u.tip.src&&u.tip.src!=='tube:'+t.userData.id){toast('Ұштық ауыстырылмады! Әр үлгіден кейін жаңа ұштық алыңыз.','warn');if(u.tip.dna)v.trace+=1}
+        await mpDip(s,t,.18,.25);const L=portionV(v,vol);u.load={...L,from:t.userData.name+' (ішіндегісі)',vol,srcT:t};u.tip.src='tube:'+t.userData.id;u.tip.dna=hasDNA(L);setMP(s);setTubeLook(t);toast(`${fmt(vol,vol%1?2:0)} мкл алынды. Енді пробиркаға немесе гель ұяшығына апарыңыз.`)})}
+    if(T2==='chamber'){if(!u.load)return NO('Пипетка бос. Алдымен үлгіні алыңыз.');if(GEL.where!=='chamber')return NO('Камерада гель жоқ.');if(GEL.comb)return NO('Алдымен гельден тарақты алыңыз.');if(!CH.buf)return NO('Гельді буфер жаппаған: алдымен камераға TAE-буфер құйыңыз.');if(PS.on)return NO('Ток қосулы тұрғанда үлгі енгізілмейді.');if(CH.lid)return NO('Камераның қақпағын ашыңыз.');
+      return OK(async()=>{const n=await wellPick();if(!n)return restore(s,u.ret);const i=n-1;if(GEL.wells[i]){toast(`${n}-ұяшық толтырылған.`,'warn');return restore(s,u.ret)}
+        const L=u.load;const st=u.ret||save(s);free(s);const cp=wp(chamber),TS=SZ.tray;const wx=cp.x-(GL/2-.11)*TS,wz=cp.z-GW*TS/2+GW*TS*(i+.5)/8;
+        await moveTo(s,V(s.position.x,1.6,s.position.z),.15);await moveTo(s,V(wx,1.0,wz),.3);await moveTo(s,V(wx,.25*TS,wz),.25);await wait(.35);await moveTo(s,V(wx,1.2,wz),.2);await restore(s,st);
+        const dye=(L.c.dye||0)>0||(L.c.mk||0)>0;const src=L.srcT;
+        GEL.wells[i]={name:L.c.mk?'ДНҚ-маркер (100 жн)':src?src.userData.name.split(' (')[0]:L.from,desc:L.c.mk?'маркер':src?tubeDesc(src):L.from,dye,mk:L.c.mk||0,bands:{...L.bands},vol:L.vol,lost:!dye};
+        u.load=null;u.tip.src='gel';setMP(s);gelDraw();
+        if(!dye){toast('Үлгі ұяшықтан қалқып шықты: жүктеу буфері қосылмаған (глицерин жоқ).','warn');log(`${n}-ұяшық: үлгі ұяшықта тұрмады — жүктеу буфері қосылмаған.`)}
+        else log(`${n}-ұяшыққа ${fmt(L.vol,L.vol%1?2:0)} мкл енгізілді: ${GEL.wells[i].desc}.`)})}}
+  if(isVess(sk)){const v=s.userData.v;
+    if(T2==='vortex'){if(tot(v)<=0)return NO('Пробирка бос.');return OK(async()=>{await shakeIn(s,t,'vortex');v.vort=true;toast(`${s.userData.name} араластырылды.`);refreshInfo()})}
+    if(T2==='cfg'){if(tot(v)<=0)return NO('Пробирка бос.');return OK(async()=>{await shakeIn(s,t,'cfg');v.spin=true;toast(`${s.userData.name}: тамшылар түбіне тұндырылды.`);refreshInfo()})}
+    if(T2==='waste')return OK(async()=>{const st=s.userData.ret||save(s);free(s);const p=wp(t);await moveTo(s,V(p.x,1.3,p.z),.25);await wait(.2);Object.assign(v,mkV());setTubeLook(s);await restore(s,st);toast(`${s.userData.name} босатылды.`)});
+    return null}
+  if(sk==='agar'){if(T2==='boat'||T2==='scale'){if(wp(items.boat).distanceTo(BOATPOS)>.4)return NO('Өлшеу табақшасын таразыға қойыңыз.');if(BOAT.g>0)return NO('Табақшада агароза бар. Алдымен оны колбаға салыңыз.');
+      return OK(async()=>{const g=await choose('Агарозаны өлшеу','100 мл TAE-буферге неше грамм агароза аласыз?',[.7,1,1.5,2].map(x=>({l:fmt(x,1)+' г',v:x})));if(!g)return restore(s,s.userData.ret);await pourAnim(s,items.boat,{color:'#ffffff',mode:'drop',n:2,ang:1});BOAT.g=g;boat.userData.heap.visible=true;scDraw();log(`Таразыда ${fmt(g,1)} г агароза өлшенді.`)})}
+    if(T2==='flask')return NO('Агарозаны алдымен таразыда өлшеңіз (өлшеу табақшасына апарыңыз).');return null}
+  if(sk==='boat'&&T2==='flask'){if(BOAT.g<=0)return NO('Табақша бос.');return OK(async()=>{await pourAnim(s,t,{color:'#ffffff',mode:'drop',n:2,ang:1.3});FL.agar+=BOAT.g;log(`Колбаға ${fmt(BOAT.g,1)} г агароза салынды.`);BOAT.g=0;boat.userData.heap.visible=false;scDraw();flaskLook()})}
+  if(sk==='tae'){if(T2==='cyl'){if(CYL.ml>0)return NO('Цилиндрде буфер бар.');return OK(async()=>{const ml_=await choose('TAE-буферді өлшеу','Неше мл өлшейсіз?',[50,100].map(x=>({l:x+' мл',v:x})));if(!ml_)return restore(s,s.userData.ret);await pourAnim(s,t,{color:'#e8f4ff'});CYL.ml=ml_;cylg.userData.l.visible=true;cylg.userData.l.scale.y=ml_/100;log(`Цилиндрмен ${ml_} мл 1× TAE өлшенді.`)})}
+    if(T2==='chamber'){if(CH.buf)return NO('Камерада буфер бар.');return OK(async()=>{await pourAnim(s,t,{color:'#e8f4ff',ang:1.4});CH.buf=true;chamber.userData.buf.visible=true;log('Камераға 1× TAE-буфер құйылды'+(GEL.where==='chamber'?': гель 3–5 мм жабылды.':'.'))})}
+    if(T2==='flask')return NO('Көлемді өлшеуіш цилиндрмен өлшеңіз.');return null}
+  if(sk==='cyl'&&T2==='flask'){if(CYL.ml<=0)return NO('Цилиндр бос.');return OK(async()=>{await pourAnim(s,t,{color:'#e8f4ff'});FL.tae+=CYL.ml;log(`Колбаға ${CYL.ml} мл 1× TAE құйылды.`);CYL.ml=0;cylg.userData.l.visible=false;flaskLook()})}
+  if(sk==='flask'){
+    if(T2==='mw'){if(FL.tae<=0)return NO('Колбада буфер жоқ.');if(FL.agar<=0)return NO('Колбада агароза жоқ.');return OK(async()=>{free(s);await moveTo(s,V(s.position.x,1.0,s.position.z),.15);await moveTo(s,V(MWPOS.x,1.0,MWPOS.z),.3);await moveTo(s,MWPOS.clone(),.25);s.userData.ret=null;MW.has=true;toast('Колба пеште. Пешті түртіп, қыздыру уақытын таңдаңыз.')})}
+    if(T2==='tray'){if(GEL.poured)return NO('Науаға гель құйылған.');if(GEL.where!=='table')return NO('Науаны үстелге қойыңыз.');if(FL.tae<=0)return NO('Колба бос.');if(FL.diss<1||FL.solid)return NO(FL.solid?'Агароза колбада қатып қалды: қайта қыздырыңыз.':'Агароза толық ерімеген (түйіршіктер бар): микротолқынды пеште қыздырыңыз.');
+      if(FL.T>70)return NO(`Агароза тым ыстық (${Math.round(FL.T)} °C): 55–60 °C-қа дейін суытыңыз.`);if(FL.T<45)return NO('Агароза қата бастады: қайта қыздырыңыз.');
+      return OK(async()=>{await pourAnim(s,t,{color:'#eef6ff',ang:1.3});Object.assign(GEL,{poured:true,pct:FL.agar/FL.tae*100,stain:FL.stain,pourT:G,set:false,comb:true,wells:Array(8).fill(null),run:0,img:null});
+        tray.userData.gel.visible=true;gelDraw();log(`Науаға ${fmt(GEL.pct,2)} % агароза гелі құйылды${FL.stain?' (бояғышы бар)':' (бояғышсыз)'}. Гель 20 минутта қатады.`);Object.assign(FL,{agar:0,tae:0,diss:0,stain:false,boil:0,solid:false});flaskLook()})}
+    if(T2==='waste')return OK(async()=>{await pourAnim(s,t,{color:'#eef6ff'});Object.assign(FL,{agar:0,tae:0,diss:0,stain:false,boil:0,solid:false,T:20});flaskLook();toast('Колба босатылып, жуылды.')});return null}
+  if(sk==='stain'&&T2==='flask'){if(FL.tae<=0||FL.diss<1)return NO('Бояғыш толық ерітілген агарозаға қосылады.');if(FL.stain)return NO('Бояғыш қосылған.');if(FL.T>70)return NO(`Агароза тым ыстық (${Math.round(FL.T)} °C): бояғыш ыдырауы мүмкін. 55–60 °C-қа дейін суытыңыз.`);
+    return OK(async()=>{await pourAnim(s,t,{color:'#ffb347',mode:'drop',n:2,ang:.8});FL.stain=true;flaskLook();log('Агарозаға 10 мкл SYBR Safe бояғышы (1:10 000) қосылды.')})}
+  if(sk==='tray'){
+    if(T2==='chamber'){if(!GEL.poured)return NO('Науада гель жоқ.');if(!GEL.set)return NO('Гель әлі қатқан жоқ.');if(GEL.comb)return NO('Алдымен тарақты алыңыз (науаны түртіңіз).');if(CH.lid)return NO('Камераның қақпағын ашыңыз.');
+      return OK(async()=>{const p=TRAY_CH;free(s);await moveTo(s,V(p.x,1.2,p.z),.3);await moveTo(s,p.clone(),.25);s.userData.ret=null;GEL.where='chamber';CH.tray=true;gelDraw();log('Гелі бар науа камераға қойылды: ұяшықтар катод (–) жағында.')})}
+    if(T2==='trans'){if(!GEL.poured)return NO('Науада гель жоқ.');return OK(async()=>{const p=TRAY_TR;free(s);await moveTo(s,V(p.x,1.2,p.z),.3);await moveTo(s,p.clone(),.25);s.userData.ret=null;GEL.where='trans';gelDraw();toast('Гель трансиллюминаторда. Оны түртіп, қалқанды жабыңыз да, жарықты қосыңыз.')})}
+    return null}
+  return null}
+function resolve(s,t){let r=rule(s,t);if(r)return r;r=rule(t,s);if(r&&r.ok){const run=r.run;return {ok:true,run:async()=>{await restore(s,s.userData.ret);t.userData.ret=save(t);await run()}}}return r}
+
+/* ================= places ================= */
+function dragBlock(o){const k=o.userData.kind;
+  if(k==='pt'&&o.userData.slot&&o.userData.slot.z==='tc'){if(TC.run)return 'Амплификация жүріп жатыр — пробиркаларды алмаңыз.';if(TC.lid)return 'Алдымен амплификатордың қақпағын ашыңыз.'}
+  if(k==='flask'&&MW.has&&MW.on)return 'Пеш жұмыс істеп тұр.';
+  if(k==='tray'){if(GEL.poured&&!GEL.set)return 'Гель әлі қатқан жоқ — науаны қозғамаңыз.';if(GEL.where==='chamber'&&(PS.on||CH.lid))return 'Алдымен ток көзін өшіріп, камераның қақпағын ашыңыз.';if(GEL.where==='trans'&&TR.light)return 'Алдымен трансиллюминатордың жарығын өшіріңіз.'}
+  return null}
+function syncPlaces(){const fp=wp(flask);MW.has=Math.hypot(fp.x-MWPOS.x,fp.z-MWPOS.z)<.3&&fp.y<.6;
+  const tp=wp(tray),cp=wp(chamber),rp=wp(trans);const was=GEL.where;GEL.where=Math.hypot(tp.x-cp.x,tp.z-cp.z)<.3&&tp.y<.35?'chamber':Math.hypot(tp.x-rp.x,tp.z-rp.z)<.3&&tp.y<.6?'trans':'table';CH.tray=GEL.where==='chamber';if(was!==GEL.where)gelDraw();scDraw()}
+function releaseSlot(o){const s=o.userData.slot;if(s){const z=zones[s.z];if(z&&z.occ[s.k]===o)z.occ[s.k]=null;o.userData.slot=null}}
+function zoneAt(p,kind){for(const n in zones){const z=zones[n],b=z.box;if(z.kinds.includes(kind)&&p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3])return n}return null}
+async function putInZone(o,zn){const z=zones[zn];if(zn==='tc'){if(TC.run){toast('Амплификация жүріп жатыр.','warn');return false}if(TC.lid){toast('Алдымен амплификатордың қақпағын ашыңыз.','warn');return false}}
+  let best=-1,bd=1e9;const p=o.position;z.slots.forEach((s,k)=>{if(z.occ[k])return;const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<bd){bd=d;best=k}});
+  if(best<0){toast('Бос орын жоқ.','warn');return false}const s=z.slots[best];await moveTo(o,V(s.x,s.y+.3,s.z),.15);await moveTo(o,V(s.x,s.y,s.z),.15);z.occ[best]=o;o.userData.slot={z:zn,k:best};
+  if(zn==='tc')toast(`${o.userData.name} амплификатордың блогына қойылды.`);return true}
+
+
+/* ================= device simulation ================= */
+const ONCE={};
+function deviceSim(dt){
+  tcSim(dt);
+  // microwave & flask
+  if(MW.on){MW.left-=dt;if(MW.has&&FL.tae>0){FL.T=Math.min(98,FL.T+60*dt);if(FL.T>=88){if(FL.solid)FL.solid=false;FL.diss=Math.min(1,FL.diss+dt/.8);FL.boil+=dt;
+        if(FL.boil>1.6){FL.tae=Math.max(5,FL.tae-6*dt);if(!ONCE.boil){ONCE.boil=1;toast('Агароза қайнап шығып жатыр! Қыздыруды тоқтатыңыз — көлем азайып, концентрация өзгереді.','warn');log('Агароза ерітіндісі қайнап шықты: көлемі азайды.')}}}}
+    if(MW.left<=0){MW.on=false;MW.left=0;mw.userData.lg.intensity=0;const m=FL.diss>=1?`Қыздыру аяқталды: агароза толық ерді (${Math.round(FL.T)} °C). Колбаны алып, 55–60 °C-қа дейін суытыңыз.`:'Қыздыру аяқталды: агароза әлі толық ерімеген, түйіршіктер бар. Тағы қыздырыңыз.';toast(m,FL.diss>=1?'ok':'warn');log(m);refreshInfo(true)}}
+  else if(FL.tae>0){FL.T+=(20-FL.T)*Math.min(1,dt*.085);FL.boil=0;if(FL.diss>=1&&FL.agar>0&&FL.T<38&&!FL.solid){FL.solid=true;toast('Колбадағы агароза қатып қалды. Оны қайта ерітуге болады.','warn')}}
+  else FL.T=20;
+  // gel setting
+  if(GEL.poured&&!GEL.set&&G-GEL.pourT>=20){GEL.set=true;toast('Гель қатты. Науаны түртіп, тарақты алыңыз.','ok');log('Агароза гелі қатты (20 мин).');refreshInfo(true)}
+  // electrophoresis
+  if(PS.on){PS.t+=dt;if(CH.buf&&CH.tray)GEL.run+=dt*PS.V/110;if(dist(45)>88&&!ONCE.front){ONCE.front=1;toast('Бояу фронты гельдің шетіне жетті! Қысқа фрагменттер гельден шығып кетуі мүмкін — ток көзін өшіріңіз.','warn')}}
+  if(!RES.gel_prep&&GEL.where==='chamber'&&CH.buf&&GEL.set&&!GEL.comb&&GEL.stain&&Math.abs(GEL.pct-1.5)<.11)rec('gel_prep',`${fmt(GEL.pct,1)} % агароза гелі (бояғышы бар) дайындалып, буфері бар камераға орналастырылды.`)}
+function psToggle(){if(PS.on){PS.on=false;chamber.userData.bub.visible=false;log(`Ток көзі өшірілді: ${PS.V} В, ${fmtMin(PS.t)}; бояу фронты ≈ ${fmt(dist(45),0)} мм.`);
+    const ln=GEL.wells.filter(w=>w&&!w.lost);if(ln.some(w=>w.mk>0)&&ln.filter(w=>!w.mk).length>=3&&dist(45)>=40&&dist(45)<=88)rec('gel_run',`Электрофорез жүргізілді: ${PS.V} В, ${fmtMin(PS.t)}; бояу фронты ≈ ${fmt(dist(45),0)} мм (гельдің шамамен 2/3 бөлігі).`);
+    else if(ln.length)toast(dist(45)<40?'Бояу фронты гельдің 2/3 бөлігіне жетпеді — фрагменттер жеткілікті бөлінбеуі мүмкін. Тағы жалғастыруға болады.':'Электрофорез тоқтатылды.','warn')}
+  else{if(!CH.tray)return toast('Камерада гель жоқ.','warn');if(!CH.buf)return toast('Камераға TAE-буфер құйыңыз.','warn');if(!CH.lid)return toast('Алдымен камераның қақпағын жабыңыз — кернеу өмірге қауіпті.','warn');
+    if(!GEL.wells.some(Boolean))toast('Ұяшықтарға үлгі енгізілмеген.','warn');PS.on=true;chamber.userData.bub.visible=true;log(`Ток көзі қосылды: ${PS.V} В.`)}
+  psDraw();refreshInfo(true)}
+
+/* ================= picking & dragging ================= */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(V(0,1,0),0),hp=new THREE.Vector3();
+function setNDC(e){const r=el.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+function shown(o){while(o){if(!o.visible)return false;o=o.parent}return true}
+function itemOf(o){while(o&&!(o.userData&&o.userData.id))o=o.parent;return o}
+function pickAt(e){setNDC(e);const hits=ray.intersectObjects(pick,true);let first=null;
+  for(const h of hits){if(!shown(h.object)||h.object.userData.isLabel&&!labelsOn)continue;const it=itemOf(h.object);if(!it)continue;if(!first){first=it;continue}let p=it.parent;while(p){if(p===first)return it;p=p.parent}}return first}
+function planeAt(e,y=0){setNDC(e);plane.constant=-y;return ray.ray.intersectPlane(plane,hp)?hp.clone():null}
+function isRel(a,b){let p=b;while(p){if(p===a)return true;p=p.parent}p=a;while(p){if(p===b)return true;p=p.parent}return false}
+function candidates(o){const p=wp(o),L=[];for(const t of pick){if(t===o||!shown(t)||isRel(o,t))continue;const q=wp(t);const dd=Math.hypot(q.x-p.x,q.z-p.z);const th=t.userData.r+.22;if(dd<th)L.push({t,s:dd/th+t.userData.r*.05})}return L.sort((a,b)=>a.s-b.s).map(x=>x.t)}
+function bestTarget(o){const cs=candidates(o);let first=null;for(const t of cs){const r=resolve(o,t);if(r&&r.ok)return {t,r};if(!first&&r)first={t,r}}return first}
+let drag=null,busy=false,lastTap={o:null,t:0};const LIFT=.9;
+el.addEventListener('pointerdown',e=>{if(drag||e.button>0||busy)return;const o=pickAt(e);if(!o)return;controls.enabled=false;const p0=planeAt(e,LIFT),w0=wp(o);drag={o,id:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false,off:p0?V(w0.x-p0.x,0,w0.z-p0.z):V()};try{el.setPointerCapture(e.pointerId)}catch(_){}});
+el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const o=drag.o;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=true;
+    if(!o.userData.drag){drag.blocked=true;toast(`${o.userData.name} — орнында тұрады.`);return}
+    const bm=dragBlock(o);if(bm){drag.blocked=true;toast(bm,'warn');return}
+    o.userData.ret=save(o);o.userData.retSlot=o.userData.slot?{...o.userData.slot}:null;releaseSlot(o);free(o);hideInfo()}
+  if(drag.blocked)return;const p=planeAt(e,LIFT);if(!p)return;const r=o.userData.r;
+  o.position.set(THREE.MathUtils.clamp(p.x+drag.off.x,-10+r*.4,10-r*.4),LIFT,THREE.MathUtils.clamp(p.z+drag.off.z,-5.1+r*.4,5.1-r*.4));
+  const bt=bestTarget(o);showRing(tRing,bt&&bt.t,bt&&bt.r&&bt.r.ok?0x2ecc71:0xff5d5d)});
+async function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const dr=drag;drag=null;controls.enabled=true;tRing.visible=false;
+  if(!dr.moved){const now=performance.now();if(lastTap.o===dr.o&&now-lastTap.t<380){lastTap.o=null;zoomTo(dr.o)}else{lastTap={o:dr.o,t:now};showInfo(dr.o)}return}
+  if(dr.blocked)return;const o=dr.o;const bt=bestTarget(o);busy=true;
+  try{if(bt&&bt.r&&bt.r.ok)await bt.r.run();
+    else if(bt){toast(bt.r&&bt.r.msg||'Бұл екі затты бірге қолдану нұсқаулықта қарастырылмаған.','warn');await restore(o,o.userData.ret);restoreSlot(o)}
+    else{const zn=zoneAt(o.position,o.userData.kind);if(zn){if(!await putInZone(o,zn)){await restore(o,o.userData.ret);restoreSlot(o)}}else await moveTo(o,V(o.position.x,o.userData.restY,o.position.z),.15);o.userData.ret=null}}
+  catch(err){console.error(err)}
+  if(o.userData.retSlot&&o.parent===scene&&!o.userData.slot){const s=o.userData.retSlot,z=zones[s.z];if(z&&z.occ[s.k]==null&&o.position.distanceTo(z.slots[s.k])<.05){z.occ[s.k]=o;o.userData.slot=s}}
+  o.userData.retSlot=null;busy=false;syncPlaces();refreshInfo(true);renderEx()}
+function restoreSlot(o){const s=o.userData.retSlot;if(s){const z=zones[s.z];if(z.occ[s.k]==null){z.occ[s.k]=o;o.userData.slot=s}}}
+el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
+
+/* ================= controls & camera ================= */
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=1.4;controls.minDistance=1.0;controls.maxDistance=60;controls.target.set(0,0,0);
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+const CAMS={all:{t:V(0,0,-.6),p:V(0,9,8.6),k:2.0},pcr:{t:V(-5,.3,-1.4),p:V(-5,6,4.8),k:1.25},gel:{t:V(5,.3,-1.4),p:V(5,6,4.8),k:1.25}};
+function camGoal(n){const C=CAMS[n],f=Math.max(1,C.k/camera.aspect);return {t:C.t.clone(),p:C.t.clone().add(C.p.clone().sub(C.t).multiplyScalar(f))}}
+async function camTo(g,dur=.8){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,g.p,k);controls.target.lerpVectors(t0,g.t,k)})}
+const camGo=n=>camTo(camGoal(n));
+function zoomTo(o){const c=wp(o).add(V(0,o.userData.h*.5,0));const dir=camera.position.clone().sub(controls.target).normalize();const d=Math.max(1.4,o.userData.r*4+o.userData.h*1.6)*Math.max(1,.9/camera.aspect);camTo({t:c,p:c.clone().add(dir.multiplyScalar(d))},.6)}
+$$('[data-cam]').forEach(b=>b.onclick=()=>camGo(b.dataset.cam));
+$('#lblBtn').onclick=e=>{labelsOn=!labelsOn;labels.forEach(s=>s.visible=labelsOn);e.currentTarget.classList.toggle('on',labelsOn);e.currentTarget.setAttribute('aria-pressed',labelsOn)};
+$('#spdBtn').onclick=e=>{speed=speed===1?5:speed===5?10:1;e.currentTarget.textContent='×'+speed;e.currentTarget.classList.toggle('on',speed>1);toast(speed>1?`Уақыт ${speed} есе жылдамдатылды: 1 секунд = ${speed} минут.`:'Қалыпты жылдамдық: 1 секунд = 1 минут.')};
+let resetArm=0;$('#resetBtn').onclick=()=>{if(Date.now()-resetArm<3000){location.reload();return}resetArm=Date.now();toast('Барлығы басынан басталады. Растау үшін тағы бір рет басыңыз.','warn')};
+
+/* ================= info card ================= */
+const infoEl=$('#info');let infoO=null;
+const NAMES={water:'су',buf:'10× буфер',mg:'MgCl₂',dntp:'dNTP',taq:'Taq',dna:'ДНҚ-қалып',pos:'оң бақылау ДНҚ',F1:'F1',F2:'F2',F3:'F3',F4:'F4',R1:'R1',R2:'R2',dye:'жүктеу буфері',mk:'маркер'};
+const fv=x=>fmt(x,Math.abs(x-Math.round(x))<1e-6?0:2).replace(/(,\d*?)0+$/,'$1').replace(/,$/,'');
+function vessHTML(v){const T=tot(v);if(T<=0)return '<b>Бос</b>';const parts=Object.keys(v.c).filter(k=>v.c[k]>.001).map(k=>`${NAMES[k]} ${fv(v.c[k])}`);
+  let h=`<b>Құрамы, мкл:</b> ${parts.join('; ')}<br><b>Жалпы көлемі:</b> ${fv(T)} мкл`;
+  if(['buf','mg','dntp','taq'].some(k=>ml(v,k)>0)){const k=conc(v);const pr=primersIn(v);h+=`<br><b>Соңғы концентрация:</b> буфер ${fmt(k.buf,2)}×; Mg²⁺ ${fmt(k.mg,2)} мМ; dNTP ${Math.round(k.dntp)} мкМ; ${pr.map(p=>p+' '+fmt(k.P[p],2)+' мкМ').join('; ')||'праймер жоқ'}; Taq ${fmt(k.taq,2)} бірл.`}
+  h+=`<br>${v.vort?'араластырылған':'араластырылмаған'} · ${v.spin?'тұндырылған':'тұндырылмаған'}${v.amp?`<br><b>Амплификацияланды:</b> Ta ${v.amp.ta} °C, ${v.amp.cyc} цикл`:''}`;return h}
+function showInfo(o){infoO=o;infoEl.hidden=false;refreshInfo(true);showRing(hA,o,0xb57bff);clearTimeout(showInfo.t);showInfo.t=setTimeout(()=>hA.visible=false,1600)}
+function hideInfo(){infoEl.hidden=true;infoO=null}
+infoEl.querySelector('.x').onclick=hideInfo;
+function refreshInfo(full){const o=infoO;if(!o||infoEl.hidden)return;const k=o.userData.kind;infoEl.querySelector('h3').textContent=o.userData.name;infoEl.querySelector('.d').textContent=o.userData.info;
+  const st=infoEl.querySelector('.st');let html='';const acts=[];
+  if(isVess(k))html=vessHTML(o.userData.v);
+  else if(k==='mp'){const u=o.userData;html=(u.tip?'<b>Ұштық кигізілген</b>':'Ұштық жоқ')+(u.load?` · ішінде ${fv(u.load.vol)} мкл (${u.load.from})`:'')}
+  else if(k==='tc'){html=TC.run?`<b>${TC.phase}</b> · ${Math.round(TC.T)} °C · цикл ${TC.cyc}/${TC.prog.cyc}<br>Қалды ≈ ${Math.ceil(TC.total-TC.el)} мин`:`Бағдарлама: 95 °C 3 мин → [95 °C 30 с; ${TC.prog.ta} °C 30 с; 72 °C 30 с] × ${TC.prog.cyc} → 72 °C 5 мин → 4 °C<br>Қақпақ: ${TC.lid?'жабық':'ашық'} · блокта ${tcTubes().length} пробирка`;
+    if(!TC.run){acts.push([`Ta: ${TC.prog.ta} °C`,async()=>{const x=await choose('Праймерлердің жабысу температурасы','Ta мәнін таңдаңыз.',[45,48,50,51,52,55,58,62].map(v=>({l:v+' °C',v})));if(x){TC.prog.ta=x;tcDraw();refreshInfo(true)}}]);
+      acts.push([`Циклдер: ${TC.prog.cyc}`,async()=>{const x=await choose('Циклдер саны','',[25,30,35].map(v=>({l:v+' цикл',v})));if(x){TC.prog.cyc=x;tcDraw();refreshInfo(true)}}]);
+      acts.push([TC.lid?'Қақпақты ашу':'Қақпақты жабу',()=>{TC.lid=!TC.lid;tween(.4,kk=>tc.userData.lid.rotation.x=TC.lid?-1.2*(1-kk):-1.2*kk);refreshInfo(true)}]);acts.push(['Іске қосу',()=>{tcStart();tcDraw()}])}}
+  else if(k==='mw'){html=MW.on?`<b>Жұмыс істеп тұр</b> · ${Math.ceil(MW.left*60)} с қалды`:MW.has?'Ішінде колба бар':'Бос';if(MW.has)html+=`<br>Колба: ${Math.round(FL.T)} °C, ${FL.diss>=1?'агароза толық ерген':'агароза ерімеген'}`;
+    if(!MW.on&&MW.has)[[.5,'30 с'],[1,'1 мин'],[2,'2 мин'],[3,'3 мин']].forEach(([m,l])=>acts.push(['Қыздыру '+l,()=>{MW.on=true;MW.left=m;ONCE.boil=0;mw.userData.lg.intensity=1.2;log(`Микротолқынды пеш қосылды: ${l}.`);refreshInfo(true)}]));
+    if(MW.on)acts.push(['Тоқтату',()=>{MW.left=0;}])}
+  else if(k==='flask'){html=FL.tae>0||FL.agar>0?`Агароза ${fmt(FL.agar,1)} г · TAE ${Math.round(FL.tae)} мл${FL.tae>0&&FL.agar>0?` · ${fmt(FL.agar/FL.tae*100,2)} %`:''}<br>${Math.round(FL.T)} °C · ${FL.solid?'<b>қатып қалған</b>':FL.agar>0?(FL.diss>=1?'толық ерген, мөлдір':'ерімеген, түйіршіктер бар'):''}${FL.stain?' · бояғыш қосылған':''}`:'<b>Бос</b>'}
+  else if(k==='boat'||k==='scale')html=`Табақшада: ${fmt(BOAT.g,2)} г агароза`;
+  else if(k==='cyl')html=CYL.ml?`${CYL.ml} мл 1× TAE`:'<b>Бос</b>';
+  else if(k==='chamber'){html=`Буфер: ${CH.buf?'құйылған':'жоқ'} · гель: ${CH.tray?'орнатылған':'жоқ'} · қақпақ: ${CH.lid?'жабық':'ашық'}`+(CH.tray?`<br>Ұяшықтар: ${GEL.wells.map((w,i)=>w?`${i+1} — ${w.lost?'(үлгі қалқып шықты)':w.desc}`:null).filter(Boolean).join('; ')||'бос'}`:'');
+    acts.push([CH.lid?'Қақпақты ашу':'Қақпақты жабу',()=>{if(CH.lid&&PS.on)return toast('Алдымен ток көзін өшіріңіз!','warn');CH.lid=!CH.lid;chamber.userData.lid.visible=CH.lid;refreshInfo(true)}])}
+  else if(k==='ps'){html=`${PS.on?'<b>Қосулы</b>':'Өшірулі'} · ${PS.V} В · ${fmtMin(PS.t)}${CH.tray?`<br>Бояу фронты ≈ ${fmt(dist(45),0)} мм (гель ұзындығы 90 мм)`:''}`;
+    if(!PS.on)acts.push([`Кернеу: ${PS.V} В`,async()=>{const x=await choose('Кернеу','Гель ұзындығы 9 см; ұсынылатыны 5–8 В/см (100–120 В).',[80,100,110,120,150].map(v=>({l:v+' В',v})));if(x){PS.V=x;psDraw();refreshInfo(true)}}]);
+    acts.push([PS.on?'Өшіру':'Қосу',psToggle])}
+  else if(k==='trans'){html=`Қорғаныс қалқаны: ${TR.shield?'жабық':'ашық'} · жарық: ${TR.light?'қосулы':'өшірулі'}${GEL.where==='trans'?' · гель қойылған':''}`;
+    acts.push([TR.shield?'Қалқанды ашу':'Қалқанды жабу',()=>{if(TR.shield&&TR.light)return toast('Алдымен жарықты өшіріңіз.','warn');TR.shield=!TR.shield;tween(.35,kk=>trans.userData.sh.rotation.x=TR.shield?-1.3*(1-kk):-1.3*kk);refreshInfo(true)}]);
+    acts.push([TR.light?'Жарықты өшіру':'Жарықты қосу',()=>{if(!TR.light&&!TR.shield)return toast('Алдымен қорғаныс қалқанын жабыңыз — УК/көк жарық көзге зиянды.','warn');TR.light=!TR.light;trans.userData.lg.intensity=TR.light?1.5:0;gelDraw();if(TR.light)captureImage();refreshInfo(true)}])}
+  else if(k==='tray'){html=GEL.poured?`${fmt(GEL.pct,2)} % агароза${GEL.stain?', бояғышы бар':', бояғышсыз'} · ${GEL.set?'қатқан':`қатуда (${Math.max(0,Math.ceil(20-(G-GEL.pourT)))} мин)`} · тарақ ${GEL.comb?'орнында':'алынған'}`:'Гель құйылмаған';
+    if(GEL.poured&&GEL.comb)acts.push(['Тарақты алу',()=>{if(!GEL.set)return toast('Гель әлі қатқан жоқ.','warn');GEL.comb=false;tray.userData.comb.visible=false;gelDraw();log('Тарақ алынды: гельде 8 ұяшық түзілді.');refreshInfo(true)}])}
+  st.hidden=!html;if(st.innerHTML!==html)st.innerHTML=html;
+  if(!full)return;acts.push(['Жақындату',()=>zoomTo(o)]);
+  const ac=infoEl.querySelector('.acts');ac.innerHTML='';acts.forEach(([l,f],i)=>{const b=document.createElement('button');b.className='pbtn'+(i===0&&acts.length>1?' pri':'');b.textContent=l;b.onclick=f;ac.append(b)})}
+
+
+/* ================= experiment 1: replication ================= */
+const ENZ=[['hel','Геликаза','қос тізбекті тарқатады'],['ssb','SSB-ақуыздар','бір тізбекті ДНҚ-ны тұрақтандырады'],['topo','Топоизомераза','асқын ширатылуды жояды'],['prim','Праймаза','РНҚ-праймер түзеді'],['pol3','ДНҚ-полимераза III','жаңа тізбекті 5′→3′ түзеді'],['pol1','ДНҚ-полимераза I','праймерлерді ДНҚ-мен алмастырады'],['lig','ДНҚ-лигаза','фрагменттерді біріктіреді']];
+const ENZ_HINT={hel:'Алдымен сутектік байланыстарды үзіп, қос тізбекті тарқату керек.',ssb:'Тарқатылған бір тізбектер қайта жабыспауы үшін оларды тұрақтандыру керек.',topo:'Ашаның алдында түзілетін кернеуді (асқын ширатылуды) жою керек.',prim:'ДНҚ-полимераза синтезді праймерсіз бастай алмайды.',pol3:'Праймер дайын: енді жаңа тізбекті синтездеу керек.',pol1:'Оказаки фрагменттеріндегі РНҚ-праймерлерді алып тастау керек.',lig:'Соңында фрагменттер арасындағы үзілістерді біріктіру керек.'};
+const REP={sel:[],err:0,anim:0,phase:0,ms:new Set(),strOK:0};
+const SHUF=[3,0,5,1,6,2,4];
+function repCheck(){let d=null;try{d=JSON.parse(localStorage.getItem('lab9_rep3d')||'null')}catch(e){}
+  if(d&&!RES.rep_order){rec('rep_order','3D симуляция орындалды: топоизомераза → геликаза → SSB-ақуыздар → праймаза → ДНҚ-полимераза III → ДНҚ-полимераза I → ДНҚ-лигаза. Жетекші тізбек үздіксіз, кешігуші тізбек 3 Оказаки фрагменті түрінде синтезделді; репликация жартылай консервативті.',{err:d.err||0})}
+  if(RES.rep_order)$('#enzRes').innerHTML='<span class="ok">Орындалды.</span> Ферменттердің реті мен әрекеті 3D симуляцияда тексерілді.'}
+addEventListener('focus',repCheck);document.addEventListener('visibilitychange',()=>{if(!document.hidden)repCheck()});addEventListener('pageshow',repCheck);
+// complementary strand
+const CMP={A:'T',T:'A',G:'C',C:'G'};let TMPL='TACGGATCCA';
+function showTmpl(){$('#tmplQ').textContent=`Қалып:   3'-${TMPL}-5'\nЖаңа:    5'-${'?'.repeat(TMPL.length)}-3'`;$('#newStr').value='';$('#strRes').textContent='Жауапты енгізіңіз.'}
+$('#strNew').onclick=()=>{TMPL=[...Array(12)].map(()=>'ACGT'[Math.floor(Math.random()*4)]).join('');showTmpl()};
+$('#strChk').onclick=()=>{const a=$('#newStr').value.toUpperCase().replace(/[^ACGT]/g,'');const ok=[...TMPL].map(c=>CMP[c]).join('');
+  if(a===ok){$('#strRes').innerHTML=`<span class="ok">Дұрыс:</span> 5'-${ok}-3'. Аденинге тимин, гуанинге цитозин сәйкес келеді; тізбектер антипараллель.`;REP.strOK++;rec('rep_strand',`Қалып 3'-${TMPL}-5' бойынша жаңа тізбек 5'-${ok}-3' дұрыс құрастырылды.`)}
+  else{const rev=[...ok].reverse().join('');$('#strRes').innerHTML=`<span class="bad">Қате.</span> ${a===rev?'Тізбек кері ретпен жазылған: жаңа тізбекті қалыптың астына, солдан оңға (5′→3′) жазыңыз.':a.length!==TMPL.length?`Нуклеотидтер саны ${TMPL.length} болуы керек.`:'Комплементарлық принципін тексеріңіз: A–T, G–C.'}`}};
+// Meselson–Stahl
+const MSD=[[1,0,0],[0,1,0],[0,.5,.5],[0,.25,.75]];
+$('#msBtns').innerHTML=['0 (¹⁵N ортада)','1-репликация','2-репликация','3-репликация'].map((l,i)=>`<button class="pbtn" data-g="${i}">${l}</button>`).join('');
+$$('#msBtns button').forEach(b=>b.onclick=()=>{const g=+b.dataset.g;REP.ms.add(g);drawMS(g);const f=MSD[g];
+  $('#msRes').innerHTML=`<b>${g} ұрпақ:</b> ауыр (¹⁵N/¹⁵N) ${f[0]*100} %, гибридті (¹⁵N/¹⁴N) ${f[1]*100} %, жеңіл (¹⁴N/¹⁴N) ${f[2]*100} %.`+(g===1?' Бір ғана гибридті жолақ — консервативті модель жоққа шығарылды.':g===2?' Гибридті және жеңіл жолақтар тең — дисперсті модель жоққа шығарылды.':'');
+  if(REP.ms.has(1)&&REP.ms.has(2))rec('rep_ms','Мезельсон–Сталь: 1-репликациядан кейін тек гибридті ДНҚ (¹⁵N/¹⁴N), 2-репликациядан кейін 50 % гибридті және 50 % жеңіл ДНҚ — репликация жартылай консервативті.')});
+function drawMS(gen){const c=$('#ms'),g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#fff';g.fillRect(0,0,W,H);
+  const x=W/2-60;const gr=g.createLinearGradient(0,30,0,H-20);gr.addColorStop(0,'#f3f8ff');gr.addColorStop(1,'#c9dcf2');g.fillStyle=gr;rr(g,x,20,120,H-40,20);g.fill();g.strokeStyle='#8aa';g.lineWidth=2;rr(g,x,20,120,H-40,20);g.stroke();
+  const ys=[200,160,120],names=['ауыр ¹⁵N/¹⁵N','гибридті ¹⁵N/¹⁴N','жеңіл ¹⁴N/¹⁴N'];g.font='600 16px Inter';
+  ys.forEach((y,i)=>{g.fillStyle='#5a6579';g.fillText(names[i],x+140,y+5);const f=gen==null?0:MSD[gen][i];if(f>0){g.fillStyle=`rgba(40,60,160,${.25+.75*f})`;g.fillRect(x+12,y-6,96,12)}});
+  g.fillStyle='#14213d';g.fillText('CsCl тығыздық градиенті',x-210,40);g.fillText('тығыздық ↓',x-130,H-30)}
+drawMS(null);
+
+/* ================= experiment 2: primers ================= */
+const PK=['F1','F2','F3','F4','R1','R2'];const PRS={};
+function seqHTML(marks){let h='';for(let i=0;i<SEQ.length;i+=60){h+=String(i+1).padStart(3,' ')+'  ';for(let j=i;j<Math.min(i+60,SEQ.length);j++){const m=marks.find(m=>j>=m[0]&&j<m[1]);const ch=SEQ[j];
+      const prevIn=j>i&&marks.find(mm=>j-1>=mm[0]&&j-1<mm[1]);if(m&&(!prevIn||prevIn!==m))h+=`<mark class="${m[2]}">`;h+=ch;const nextIn=marks.find(mm=>j+1>=mm[0]&&j+1<mm[1]);if(m&&(nextIn!==m||j+1>=Math.min(i+60,SEQ.length)||(j-i)%10===9))h+='</mark>';if((j-i)%10===9&&j<i+59)h+=' ';if(m&&(j-i)%10===9&&nextIn===m&&j<i+59)h+=`<mark class="${m[2]}">`}h+='\n'}return h}
+$('#seqbox').innerHTML=seqHTML([]);
+const RC=s=>[...s].reverse().map(c=>CMP[c]).join('');
+function findPrimer(k){const p=PRIM[k];const f=SEQ.indexOf(p),r=SEQ.indexOf(RC(p));
+  if(k[0]==='F'){if(f>=0)return {m:[f,f+p.length,''],txt:`${k}: жоғарғы тізбектің ${f+1}–${f+p.length}-нуклеотидтерімен бірдей (тура праймер ретінде жабысады).`};return {m:null,txt:`${k}: нысана тізбекте кездеспейді — жабысатын орны жоқ.`}}
+  if(r>=0)return {m:[r,r+p.length,'r'],txt:`${k}: кері комплементары жоғарғы тізбектің ${r+1}–${r+p.length}-нуклеотидтерінде — төменгі тізбекке жабысып, синтезді солға (тура праймерге қарай) жүргізеді.`};
+  if(f>=0)return {m:[f,f+p.length,''],txt:`${k}: жоғарғы тізбектің ${f+1}–${f+p.length}-нуклеотидтерімен бірдей жазылған — ол да тура праймер сияқты жабысады; кері праймер болмайды.`};return {m:null,txt:`${k}: табылмады.`}}
+$('#prT').innerHTML=`<table class="pt"><colgroup><col style="width:11%"><col><col><col><col><col style="width:17%"></colgroup><tr><th>Пр.</th><th>N</th><th>GC, %</th><th>Tm Уол., °C</th><th>Tm GC, °C</th><th></th></tr>`+
+  PK.map(k=>`<tr><td rowspan="2"><b>${k}</b></td><td colspan="5" class="sq">5'-${PRIM[k]}-3'</td></tr><tr>${['n','gc','tw','tg'].map(f=>`<td><input id="p_${k}_${f}" inputmode="decimal" aria-label="${k} ${f}"></td>`).join('')}<td><button data-f="${k}">Іздеу</button></td></tr>`).join('')+'</table><div class="res" id="findRes" hidden></div>';
+$$('#prT button').forEach(b=>b.onclick=()=>{const r=findPrimer(b.dataset.f);$('#seqbox').innerHTML=seqHTML(r.m?[r.m]:[]);$('#findRes').hidden=false;$('#findRes').textContent=r.txt});
+const pn=id=>{const v=parseFloat(String($('#'+id).value).replace(',','.'));return isFinite(v)?v:null};
+$('#prChk').onclick=()=>{let ok=0,tot=0,filled=0;for(const k of PK){const p=PRIM[k];const corr={n:p.length,gc:pGC(p)/p.length*100,tw:tmW(p),tg:tmGC(p)};const tol={n:0,gc:1,tw:1,tg:.7};
+    PRS[k]={};for(const f in corr){const el=$('#p_'+k+'_'+f);const v=pn('p_'+k+'_'+f);tot++;el.classList.remove('good','badv');if(v==null)continue;filled++;PRS[k][f]=v;if(Math.abs(v-corr[f])<=tol[f]+1e-9){ok++;el.classList.add('good')}else el.classList.add('badv')}}
+  $('#prRes').innerHTML=`Дұрыс: <b>${ok} / ${tot}</b>${ok<tot?' — қызыл ұяшықтарды қайта есептеңіз (GC құрамы ±1 %, Tm ±1 °C дәлдікпен).':''}`;
+  if(ok===tot)rec('pr_calc','Алты праймердің ұзындығы, GC құрамы және балқу температурасы (екі формула бойынша) дұрыс есептелді.');renderRes()};
+$('#pairChk').onclick=()=>{const F=$('#selF').value,R=$('#selR').value,L=pn('prLen'),Ta=pn('prTa');const m=[];
+  if(!F||!R){$('#pairRes').textContent='Тура және кері праймерді таңдаңыз.';return}
+  const fm={F2:'F2: GC құрамы өте төмен (10 %), Tm өте төмен — жабысуы әлсіз әрі арнайы емес.',F3:'F3: нысанада жабысатын орны жоқ, палиндромдық (GAATTC) учаскелері шпилька мен димер түзеді.',F4:'F4: ұзындығы 15 нуклеотид — тым қысқа, Tm төмен.'};
+  if(F!=='F1')m.push(fm[F]);if(R!=='R1')m.push('R2: жоғарғы тізбекпен бірдей жазылған — кері комплементар емес, сондықтан тура праймер сияқты жабысады және өнім түзілмейді.');
+  if(!m.length){if(L!==230)m.push(`Өнім ұзындығын тексеріңіз: F1 праймерінің 5′-ұшы 11-нуклеотидте, R1-дің кері комплементары 240-нуклеотидте аяқталады.`);
+    if(Ta==null||Ta<48||Ta>52)m.push(`Ta мәнін тексеріңіз: Tm(F1) ≈ ${fmt(TM.F1,1)} °C, Tm(R1) ≈ ${fmt(TM.R1,1)} °C; Ta ≈ төменгі Tm − (3–5) °C.`)}
+  if(m.length){$('#pairRes').innerHTML='<span class="bad">Түзету керек:</span><br>'+m.join('<br>');return}
+  $('#pairRes').innerHTML=`<span class="ok">Дұрыс:</span> F1 + R1, өнім 230 жн, Ta ≈ ${fmt(Ta,1)} °C. Tm айырмасы ${fmt(TM.F1-TM.R1,1)} °C (≤ 5 °C).`;
+  $('#seqbox').innerHTML=seqHTML([[10,30,''],[220,240,'r']]);PRS.pair={F,R,L,Ta};rec('pr_pair',`Праймерлер жұбы таңдалды: F1 + R1; ПТР өнімі 230 жн; Ta ≈ ${fmt(Ta,1)} °C.`,{Ta})};
+
+/* ================= gel analysis panel ================= */
+const GP={x0:70,y0:44,pm:5.4};GEL.meas=[];
+function laneX(i){const lw=(720-GP.x0-20)/8;return GP.x0+lw*(i+.5)}
+function drawGelPanel(){const c=$('#gelc'),g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#05070b';g.fillRect(0,0,W,H);
+  if(!GEL.img){g.fillStyle='#8fa0b8';g.font='500 20px Inter';g.fillText('Электрофореграмма әлі жоқ.',GP.x0,H/2);renderMeas();return}
+  g.fillStyle='#8fa0b8';g.font='600 15px Inter';for(let mm=0;mm<=90;mm+=10){const y=GP.y0+mm*GP.pm;g.fillRect(40,y,10,1.5);g.fillText(String(mm),8,y+5)}g.fillText('мм',10,24);
+  const lw=(W-GP.x0-20)/8;for(let i=0;i<8;i++){const x=laneX(i);g.fillStyle='#1a2130';g.fillRect(x-lw*.32,GP.y0-14,lw*.64,10);g.fillStyle='#cfd8e6';g.font='700 16px Inter';g.textAlign='center';g.fillText(String(i+1),x,24);g.textAlign='left';
+    const L=GEL.img[i];if(!L)continue;for(const b of L.bands){const a=Math.min(1,b.I);g.fillStyle=`rgba(190,255,150,${.25+.75*a})`;g.shadowColor='#9dff7a';g.shadowBlur=14*a;g.fillRect(x-lw*.32,GP.y0+b.d*GP.pm-3,lw*.64,6);g.shadowBlur=0}}
+  for(const m of GEL.meas){const x=laneX(m.lane),y=GP.y0+m.d*GP.pm;g.strokeStyle='#ffb347';g.lineWidth=2;g.strokeRect(x-lw*.38,y-7,lw*.76,14)}
+  renderMeas()}
+$('#gelc').addEventListener('click',e=>{if(!GEL.img)return;const c=$('#gelc'),r=c.getBoundingClientRect();const x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height;
+  const lw=(c.width-GP.x0-20)/8;const i=Math.floor((x-GP.x0)/lw);if(i<0||i>7)return;const L=GEL.img[i];if(!L)return toast('Бұл жолақ бос.');const d=(y-GP.y0)/GP.pm;
+  let best=null,bd=3;for(const b of L.bands){const dd=Math.abs(b.d-d);if(dd<bd){bd=dd;best=b}}if(!best)return toast('Жолақтың дәл үстін түртіңіз.');
+  if(L.mk)return toast('Маркер жолақтарының қашықтығы кестеде автоматты түрде берілген.');
+  if(GEL.meas.some(m=>m.lane===i&&m.bp===best.bp))return;GEL.meas.push({lane:i,bp:best.bp,d:Math.round(best.d*10)/10});drawGelPanel();renderRes()});
+function calib(){if(!GEL.img)return null;const mk=GEL.img.find(L=>L&&L.mk);if(!mk||mk.bands.length<3)return null;const P=mk.bands.filter(b=>b.d>2).map(b=>[Math.round(b.d*10)/10,Math.log10(b.bp),b.bp]);
+  const n=P.length,sx=P.reduce((s,p)=>s+p[0],0),sy=P.reduce((s,p)=>s+p[1],0),sxx=P.reduce((s,p)=>s+p[0]*p[0],0),sxy=P.reduce((s,p)=>s+p[0]*p[1],0);const m=(n*sxy-sx*sy)/(n*sxx-sx*sx),a=(sy-m*sx)/n;return {a,b:-m,P}}
+function renderMeas(){const C=calib();const mk=GEL.img&&GEL.img.find(L=>L&&L.mk);let h='';
+  if(mk)h+=`<table class="rt"><tr><th>Маркер, жн</th><th>d, мм</th><th>lg L</th></tr>${mk.bands.map(b=>`<tr><td class="n">${b.bp}</td><td class="n">${fmt(b.d,1)}</td><td class="n">${fmt(Math.log10(b.bp),3)}</td></tr>`).join('')}</table>`;
+  if(GEL.meas.length)h+=`<table class="rt"><tr><th>Жолақ</th><th>Үлгі</th><th>d, мм</th><th>L, жн</th></tr>${GEL.meas.map(m=>{const L=C?Math.round(10**(C.a-C.b*m.d)):null;return `<tr><td>${m.lane+1}</td><td>${GEL.img[m.lane].desc}</td><td class="n">${fmt(m.d,1)}</td><td class="n">${L??'—'}</td></tr>`}).join('')}</table>`;
+  else if(GEL.img)h+='<div class="res">Үлгі жолақтарын түртіп, қашықтығын өлшеңіз.</div>';
+  $('#gMeas').innerHTML=h;drawCal(C);
+  if(C){$('#gRes').innerHTML=`Калибрлеу түзуі: lg L = ${fmt(C.a,3)} − ${fmt(C.b,4)} · d`;
+    for(const m of GEL.meas){const L=10**(C.a-C.b*m.d);const lane=GEL.img[m.lane];if(m.bp===230&&/ПТР өнімі/.test(lane.desc)&&L>=200&&L<=265)rec('gel_meas',`ПТР өнімінің жолағы ${fmt(m.d,1)} мм жылжыды; калибрлеу бойынша L ≈ ${Math.round(L)} жн — таңдалған праймерлермен есептелген 230 жн-ге сәйкес.`,{L:Math.round(L),d:m.d})}}
+  else $('#gRes').textContent=GEL.img?'Маркер жолақтары көрінбейді — калибрлеу мүмкін емес.':'Маркер жолақтары бойынша калибрлеу түзуі тұрғызылады.'}
+function drawCal(C){const c=$('#calc'),g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle='#fff';g.fillRect(0,0,W,H);const L=70,R=W-20,T=20,B=H-50;
+  const X=d=>L+(d/90)*(R-L),Y=y=>B-((y-1.5)/(3.3-1.5))*(B-T);g.strokeStyle='#cfd6e0';g.lineWidth=1;g.font='500 14px Inter';g.fillStyle='#5a6579';
+  for(let d=0;d<=90;d+=10){g.beginPath();g.moveTo(X(d),T);g.lineTo(X(d),B);g.stroke();g.fillText(String(d),X(d)-8,B+20)}
+  for(let y=1.6;y<=3.21;y+=.2){g.beginPath();g.moveTo(L,Y(y));g.lineTo(R,Y(y));g.stroke();g.fillText(fmt(y,1),L-40,Y(y)+5)}
+  g.fillStyle='#14213d';g.font='600 15px Inter';g.fillText('d, мм',R-50,H-12);g.save();g.translate(18,T+120);g.rotate(-Math.PI/2);g.fillText('lg L (жн)',0,0);g.restore();
+  if(!C)return;g.strokeStyle='#1f4e9c';g.lineWidth=2.5;g.beginPath();g.moveTo(X(0),Y(C.a));g.lineTo(X(90),Y(C.a-C.b*90));g.stroke();
+  g.fillStyle='#1f4e9c';for(const p of C.P){g.beginPath();g.arc(X(p[0]),Y(p[1]),5,0,7);g.fill()}
+  g.fillStyle='#e67e22';for(const m of GEL.meas){const y=C.a-C.b*m.d;g.beginPath();g.arc(X(m.d),Y(y),6,0,7);g.fill()}}
+drawGelPanel();
+
+/* ================= experiments list & results ================= */
+const EXS=[
+ {g:'1-тәжірибе. ДНҚ репликациясының симуляциясы («Репликация» бөлімі)',t:'а) Ферменттердің әрекет ету реті',s:'репликация ашасы, Оказаки фрагменттері',done:()=>RES.rep_order,h:'«Репликация» бөліміндегі батырма арқылы 3D симуляцияны ашып, ферменттерді әрекет ету ретімен қолданыңыз.'},
+ {t:'ә) Жаңа тізбекті құрастыру',s:'комплементарлық принципі',done:()=>RES.rep_strand,h:'Қалыптың астына комплементар тізбекті 5′→3′ бағытында жазыңыз.'},
+ {t:'б) Мезельсон–Сталь тәжірибесі',s:'1 және 2 репликациядан кейінгі ДНҚ',done:()=>RES.rep_ms,h:'1-репликация мен 2-репликацияның нәтижесін көріп, жолақтарды салыстырыңыз.'},
+ {g:'2-тәжірибе. Праймерлерді таңдау («Праймерлер» бөлімі)',t:'а) Праймерлердің көрсеткіштері',s:'ұзындығы, GC құрамы, Tm (6-кесте)',done:()=>RES.pr_calc,h:'Әр праймердегі G мен C санын санап, GC құрамын және Tm мәнін екі формула бойынша есептеңіз.'},
+ {t:'ә) Праймерлер жұбы, өнім ұзындығы және Ta',s:'жобалау ережелері бойынша таңдау',done:()=>RES.pr_pair,h:'«Іздеу» батырмасымен праймерлердің жабысатын орындарын қараңыз. Өнім ұзындығы = тура праймердің 5′-ұшынан кері праймердің 5′-ұшына дейін.'},
+ {g:'3-тәжірибе. ПТР-дың виртуалды симуляциясы',t:'а) ПТР қоспасы және бақылаулар',s:'25 мкл, 7-кесте; үлгі, оң және теріс бақылау',done:()=>RES.mix,h:'Мастер-миксті (×4) 1,5 мл пробиркада дайындап, вортексте араластырыңыз да, төрт ПТР-пробиркасына 24 мкл-ден бөліңіз. Екі пробиркаға 1 мкл ДНҚ-қалып, біреуіне 1 мкл оң бақылау ДНҚ-сы, біреуіне 1 мкл су (теріс бақылау) қосыңыз. Әр реактивтен кейін ұштықты ауыстырыңыз. Пробиркаларды араластырып, центрифугалаңыз.'},
+ {t:'ә) Амплификация (таңдалған Ta)',s:'8-кесте',done:()=>RES.amp_opt,h:'Үлгіні, оң және теріс бақылауды амплификаторға қойыңыз. Ta мәнін (≈ 51 °C) және 30 циклді таңдап, қақпақты жабыңыз да, іске қосыңыз.'},
+ {t:'б) Төмен Ta кезінде қайталау',s:'Ta = 45 °C',done:()=>RES.amp_low,h:'Екінші үлгіні Ta = 45 °C бағдарламасымен амплификациялаңыз.'},
+ {g:'4-тәжірибе. Агароза гелінде электрофорез',t:'а) 1,5 % агароза гелін дайындау',s:'ерту, бояу, құю, тарақ, камера',done:()=>RES.gel_prep,h:'Таразыда 1,5 г агароза өлшеп, колбаға салыңыз; цилиндрмен 100 мл TAE құйыңыз. Пеште толық ерігенше қыздырып (≈2 мин), 55–60 °C-қа дейін суытыңыз да, бояғыш қосыңыз. Науаға құйып, 20 мин күтіңіз. Тарақты алып, науаны камераға қойыңыз және TAE-буфер құйыңыз.'},
+ {t:'ә) Үлгілерді енгізу және электрофорез',s:'маркер + үлгілер, 100–120 В',done:()=>RES.gel_run,h:'Әр ПТР өніміне 1 мкл жүктеу буферін қосыңыз. 5–6 мкл-ден ұяшықтарға енгізіңіз, бір ұяшыққа 5 мкл маркер. Қақпақты жабып, 110 В-та бояу фронты гельдің 2/3 бөлігіне жеткенше (≈35 мин) жүргізіп, токты өшіріңіз.'},
+ {t:'б) Электрофореграмманы қарау',s:'трансиллюминатор',done:()=>RES.gel_img,h:'Ток көзін өшіріп, қақпақты ашыңыз. Науаны трансиллюминаторға апарып, қорғаныс қалқанын жабыңыз да, жарықты қосыңыз.'},
+ {t:'в) ПТР өнімінің ұзындығын анықтау',s:'калибрлеу түзуі, 9-кесте',done:()=>RES.gel_meas,h:'«Гель» бөлімінде ПТР өнімінің жолағын түртіп, жылжу қашықтығын өлшеңіз. Ұзындығы маркер бойынша тұрғызылған калибрлеу түзуінен есептеледі.'}];
+function renderEx(){let h='',done=0;for(const x of EXS){const d=!!x.done();if(d)done++;if(x.g)h+=`<div class="exg">${x.g}</div>`;h+=`<div class="ex${d?' done':''}"><b>${x.t}</b><small>${x.s}</small><details><summary>Кеңес</summary><p>${x.h}</p></details></div>`}
+  const ex=$('#exl');const open=[...ex.querySelectorAll('details')].map(d=>d.open);ex.innerHTML=h;[...ex.querySelectorAll('details')].forEach((d,i)=>d.open=!!open[i]);
+  $('#progT').textContent=`Орындалды: ${done} / ${EXS.length}`;$('#progB').style.width=done/EXS.length*100+'%'}
+const E='<span class="e">—</span>';
+function renderRes(){let h='<h4 class="tt">5-кесте. ДНҚ репликациясының симуляциясы</h4><table class="rt"><colgroup><col style="width:34%"><col></colgroup>';
+  h+=`<tr><th>Ферменттердің реті</th><td>${RES.rep_order?'топоизомераза → геликаза → SSB → праймаза → ДНҚ-пол III → ДНҚ-пол I → лигаза':E}</td></tr>`;
+  h+=`<tr><th>Жетекші / кешігуші тізбек</th><td>${RES.rep_order?'үздіксіз / Оказаки фрагменттері (праймерлер → ДНҚ-пол I → лигаза)':E}</td></tr>`;
+  h+=`<tr><th>Жаңа тізбек (5′→3′)</th><td>${RES.rep_strand?RES.rep_strand.obs.replace(/^.*жаңа тізбек /,'').replace(' дұрыс құрастырылды.',''):E}</td></tr>`;
+  h+=`<tr><th>Мезельсон–Сталь</th><td>${RES.rep_ms?'1-реп.: 100 % гибридті; 2-реп.: 50 % гибридті, 50 % жеңіл':E}</td></tr></table>`;
+  h+='<h4 class="tt">6-кесте. Праймерлерді бағалау</h4><table class="rt"><tr><th>Пр.</th><th>N</th><th>GC, %</th><th>Tm Уол., °C</th><th>Tm GC, °C</th><th>Бағасы</th></tr>';
+  const ev={F1:'ережелерге сәйкес',F2:'GC және Tm төмен',F3:'нысанада жоқ, палиндром',F4:'тым қысқа',R1:'ережелерге сәйкес',R2:'бағыты қате'};
+  for(const k of PK){const p=PRS[k]||{};h+=`<tr><td>${k}</td>${['n','gc','tw','tg'].map(f=>`<td class="n">${p[f]!=null?fmt(p[f],f==='n'?0:1):'—'}</td>`).join('')}<td>${RES.pr_calc?ev[k]:E}</td></tr>`}
+  h+=`</table>${RES.pr_pair?`<div class="concl">Таңдалған жұп: F1 + R1; өнім 230 жн; Ta ≈ ${fmt(RES.pr_pair.Ta,1)} °C.</div>`:''}`;
+  h+='<h4 class="tt">7-кесте. ПТР қоспаларының құрамы, мкл</h4><table class="rt mtab"><colgroup><col style="width:13%"></colgroup><tr><th>Пр.</th><th>Су</th><th>Буф.</th><th>Mg</th><th>dNTP</th><th>Пр-лер</th><th>Taq</th><th>ДНҚ</th><th>Барл.</th><th>Ta/цикл</th></tr>';
+  const rows=PT.filter(t=>tot(t.userData.v)>0);
+  if(!rows.length)h+=`<tr><td colspan="10" class="e">ПТР-пробиркалары бос.</td></tr>`;
+  for(const t of rows){const v=t.userData.v,c=k=>fv(ml(v,k));const pr=primersIn(v);h+=`<tr><td>${t.userData.name.split('-')[0]}</td><td class="n">${c('water')}</td><td class="n">${c('buf')}</td><td class="n">${c('mg')}</td><td class="n">${c('dntp')}</td><td>${pr.map(p=>p+' '+fv(ml(v,p))).join(', ')||'—'}</td><td class="n">${c('taq')}</td><td>${ml(v,'dna')?'қалып '+c('dna'):ml(v,'pos')?'оң '+c('pos'):'—'}</td><td class="n">${fv(tot(v))}</td><td>${v.amp?v.amp.ta+' °C / '+v.amp.cyc:'—'}</td></tr>`}
+  h+='</table>';
+  h+='<h4 class="tt">8-кесте. Амплификация бағдарламасы</h4><table class="rt"><tr><th>Саты</th><th>°C</th><th>Уақыты</th><th>Цикл</th></tr><tr><td>Бастапқы денатурация</td><td>95</td><td>3 мин</td><td>1</td></tr>'+
+    `<tr><td>Денатурация</td><td>95</td><td>30 с</td><td rowspan="3">${TC.prog.cyc}</td></tr><tr><td>Жабысу</td><td>${TC.prog.ta}</td><td>30 с</td></tr><tr><td>Элонгация</td><td>72</td><td>30 с</td></tr><tr><td>Соңғы элонгация</td><td>72</td><td>5 мин</td><td>1</td></tr><tr><td>Сақтау</td><td>4</td><td>∞</td><td>–</td></tr></table>`;
+  h+='<h4 class="tt">9-кесте. Электрофорез нәтижелері</h4><table class="rt"><colgroup><col style="width:12%"><col><col style="width:22%"><col style="width:22%"></colgroup><tr><th>Жолақ</th><th>Үлгі</th><th>d, мм</th><th>L, жн</th></tr>';
+  const C=GEL.img?calib():null;
+  if(!GEL.img)h+=`<tr><td colspan="4" class="e">Электрофореграмма әлі жоқ.</td></tr>`;
+  else GEL.img.forEach((L,i)=>{if(!L)return;const ms=GEL.meas.filter(m=>m.lane===i);
+    h+=`<tr><td>${i+1}</td><td>${L.mk?'Маркер 100 жн':L.desc}${L.lost?' (үлгі қалқып шықты)':''}${!L.mk&&!L.bands.length&&!L.lost?' — жолақ жоқ':''}</td><td>${L.mk?L.bands.map(b=>fmt(b.d,1)).join(' / '):ms.map(m=>fmt(m.d,1)).join(' / ')||'—'}</td><td>${L.mk?L.bands.map(b=>b.bp).join(' / '):ms.map(m=>C?Math.round(10**(C.a-C.b*m.d)):'—').join(' / ')||'—'}</td></tr>`});
+  h+='</table>';$('#res').innerHTML=h}
+
+/* ================= panel ================= */
+let sheetOpen=false;const MOB=matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)');
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);if(MOB.matches&&!sheetOpen)toggleSheet();if(b.dataset.tab==='g')drawGelPanel()});
+function toggleSheet(){sheetOpen=!sheetOpen;$('#panel').classList.toggle('open',sheetOpen)}
+$('#grab').onclick=toggleSheet;
+
+/* ================= loop ================= */
+const clockEl=$('#clock');
+function chips(){const h=`<div class="chip">Уақыт: ${fmtMin(G)} · ×${speed}</div>`+(TC.run?`<div class="chip">ПТР: ${TC.phase}, цикл ${TC.cyc}/${TC.prog.cyc}</div>`:'')+(MW.on?`<div class="chip">Пеш: ${Math.ceil(MW.left*60)} с</div>`:'')+(GEL.poured&&!GEL.set?`<div class="chip">Гель қатуда: ${Math.max(0,Math.ceil(20-(G-GEL.pourT)))} мин</div>`:'')+(PS.on?`<div class="chip">Электрофорез: ${PS.V} В, ${fmtMin(PS.t)}</div>`:'');if(clockEl.innerHTML!==h)clockEl.innerHTML=h}
+let last=performance.now(),accum=0;const lp=new THREE.Vector3();
+function sim(dtReal){const dt=dtReal*speed;G+=dt;deviceSim(dt);
+  accum+=dtReal;if(accum>.25){accum=0;tcDraw();mwDraw();psDraw();flaskLook();if(PS.on||!GEL.set)gelDraw();refreshInfo();chips()}
+  if(PS.on){const B=chamber.userData.bub;B.children.forEach(s=>{s.userData.ph=(s.userData.ph+dtReal*.8)%1;s.position.set(s.userData.x+(Math.random()-.5)*.04,.08+s.userData.ph*.25,(Math.random()-.5)*.8)})}}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.res()}}
+  sim(dt);controls.update();
+  if(labelsOn)for(const s of labels){s.getWorldPosition(lp);const dd=camera.position.distanceTo(lp);if(s.userData.near)s.visible=dd<11;const f=THREE.MathUtils.clamp(dd/16,.25,2.4);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+
+/* ================= start ================= */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+{const g=camGoal(camera.aspect<1.1?'pcr':'all');camera.position.copy(g.p);controls.target.copy(g.t)}
+repCheck();showTmpl();renderEx();renderRes();scDraw();gelDraw();flaskLook();requestAnimationFrame(loop);$('#load').remove();
+{const w=$('#wlc');const close=()=>{w.hidden=true;document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape'||e.key==='Enter')close()};w.querySelector('.go').onclick=close;document.addEventListener('keydown',k);setTimeout(()=>{try{w.querySelector('.go').focus({preventScroll:true});w.querySelector('.wbx').scrollTop=0}catch(e){}},50)}
+window.__lab={items,PT,MT,rule,resolve,RES,TC,GEL,CH,PS,TR,FL,MW,BOAT,CYL,zones,tcStart,psToggle,captureImage,putInZone,releaseSlot,free,scene,camera,camGo,camTo,zoomTo,syncPlaces,dist,calib,drawGelPanel,PRS,REP,get G(){return G},set G(x){G=x},
+  scr:(x,y,z)=>{const v=V(x,y,z).project(camera),r=el.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Виртуалды зертхана №8: тыныс алу, зат және энергия алмасу</title>
+<meta name="claude:search" content="№8 зертханалық сабаққа арналған 3D виртуалды биохимия зертханасы: дем шығарылған ауадағы CO2-ні әк суымен анықтау, өніп келе жатқан тұқымдардың тыныс алуы, сукцинатдегидрогеназа (Тунберг әдісі) мен каталазаның белсенділігі. Тыныс алудың функционалдық сынамалары, негізгі алмасу, жанама калориметрия және тәуліктік рацион есептеулері. Ыдыстар мен құралдарды сүйреп, нәтижелер кестесін толтырады.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, нақты зертхана. IDEA: зертханалық үстел + жұмыс журналы.
+   PICTURE: толық экранды 3D үстел. COLOUR/TYPE: қою көк, ақ, күлгін акцент; Inter.
+   LAYOUT: сахна + оң жақ панель; телефонда төменгі жылжымалы парақ. */
+:root{--bg:#e6ebf1;--pn:#ffffff;--ink:#14213d;--mu:#5a6579;--ln:#dfe4eb;--soft:#f2f5f9;--acc:#6b2fb3;--ok:#127a52;--warn:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0 400px 0 0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#top{position:fixed;left:0;right:400px;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;z-index:5}
+#top h1{font-size:16px;line-height:1.2;margin:0 auto 0 4px;font-weight:700;color:#14213d;background:rgba(255,255,255,.88);padding:8px 12px;border-radius:12px;pointer-events:auto}
+#top h1 small{display:block;font-weight:500;color:#5a6579;font-size:12px}
+.tb{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(20,33,61,.15);background:rgba(255,255,255,.92);color:#14213d;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#fff}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:#14213d;color:#fff;border-color:#14213d}
+#clock{position:fixed;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600}
+#toast{position:fixed;left:calc((100vw - 400px)/2);top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:40;max-width:min(560px,calc(100vw - 440px));background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{background:#9a3412}#toast.ok{background:#0f5f41}
+#info{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#info h3{margin:0 40px 4px 0;font-size:16px}#info p{margin:0 0 6px;color:var(--mu);font-size:14px}
+#info .st{font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0}
+#info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mu)}
+#info .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);font-weight:600;cursor:pointer}
+.pbtn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-weight:600;color:var(--mu)}
+</style>
+<div id="stage"></div>
+<header id="top">
+  <h1>Виртуалды зертхана · №8<small>Тыныс алу, зат және энергия алмасу</small></h1>
+  <div class="tb">
+    <button class="btn" data-cam="all">Жалпы</button>
+    <button class="btn" data-cam="reag">Реактивтер</button>
+    <button class="btn" data-cam="work">Жұмыс аймағы</button>
+    <button class="btn on" id="lblBtn" aria-pressed="true">Атаулар</button>
+    <button class="btn" id="spdBtn" title="Уақыт жылдамдығы">×1</button>
+    <button class="btn" id="resetBtn">Қайта</button>
+  </div>
+</header>
+<div id="clock"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="info" hidden><button class="x" aria-label="Жабу">×</button><h3></h3><p class="d"></p><div class="st" hidden></div><div class="acts"></div></div>
+<div id="load">3D зертхана жүктелуде…</div>
+
+<style>
+#panel{position:fixed;right:0;top:0;bottom:0;width:400px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;z-index:8;padding-top:env(safe-area-inset-top)}
+#grab{display:none}
+#now{padding:14px 18px 12px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.kick{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
+#now p{margin:0;font-size:14px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 2px}.bar b{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 10px;font-weight:600;font-size:13.5px;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#body{flex:1;overflow-y:auto;padding:12px 16px 24px;-webkit-overflow-scrolling:touch}
+.exg{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+.ex{border-bottom:1px solid var(--ln);padding:8px 0 10px 34px;position:relative;font-size:14px}
+.ex::before{content:"";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln)}
+.ex.done::before{content:"✓";border-color:var(--ok);background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ex b{display:block}.ex small{color:var(--mu);display:block}
+.ex details{margin-top:4px}.ex summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;min-height:30px;display:flex;align-items:center}
+.ex details p{margin:4px 0 0;font-size:13px}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}
+.rt th,.rt td{border:1px solid var(--ln);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.rt th{background:var(--soft);font-weight:600}.rt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt .e{color:#a0a8b6}
+h4.tt{margin:10px 0 2px;font-size:14px}
+.th h4{margin:14px 0 4px;font-size:15px}.th p,.th li{font-size:14px;margin:0 0 6px}.th ul{padding-left:18px;margin:0}.th .note{color:var(--mu);font-size:13px}
+.eq{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px;margin:4px 0 8px}
+#logl{list-style:none;margin:0;padding:0}#logl li{padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}#logl time{color:var(--mu);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);font-size:14px}
+.concl{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#e8f5ee;border:1px solid #9fd3b8;font-size:13.5px}
+.warnb{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#fff4ec;border:1px solid #f3c6a7;font-size:13px}
+.calc h4{margin:16px 0 6px;font-size:15px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.fg label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mu);font-weight:600;gap:3px}
+.fg input,.fg select,.drow input,.drow select{min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 10px;font-size:16px;background:#fff;width:100%}
+.fg .full{grid-column:1/-1}
+.res{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+.res b{font-variant-numeric:tabular-nums}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.timer .tv{font:700 22px/1 Inter,system-ui;font-variant-numeric:tabular-nums;min-width:74px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.drow .x{min-height:40px;border:1px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer}
+.drow .cust{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--warn);font-weight:600}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+ #stage{inset:0 0 120px 0}
+ #top{right:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+ #top h1{display:none}.tb{width:100%;justify-content:space-between;gap:4px}
+ .btn{min-height:40px;padding:0 8px;font-size:12.5px;flex:1 1 auto}
+ #panel{left:0;width:auto;top:auto;height:150px;border-left:0;border-top:1px solid var(--ln);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transition:height .25s;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.open{height:min(72vh,660px)}
+ #grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ #grab::before{content:"";display:block;margin:8px auto;width:44px;height:5px;border-radius:3px;background:var(--ln)}
+ #now{padding:0 14px 8px;background:none;border:0}
+ #toast{left:50%;max-width:calc(100vw - 24px);top:calc(62px + env(safe-area-inset-top))}
+ #clock{bottom:160px}#info{bottom:160px;max-height:45vh}
+}
+</style>
+<aside id="panel">
+  <button id="grab" aria-label="Панельді ашу немесе жабу"></button>
+  <div id="now"><div class="kick" id="progT">Орындалды: 0 / 9</div><div class="bar"><b id="progB"></b></div><p>Затты бір рет түртсеңіз — сипаттамасы мен әрекеттері, екі рет түртсеңіз — жақындатып көрсетеді.</p></div>
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="e" aria-selected="true">Тәжірибелер</button>
+    <button role="tab" data-tab="c" aria-selected="false">Есептеулер</button>
+    <button role="tab" data-tab="r" aria-selected="false">Нәтижелер</button>
+    <button role="tab" data-tab="t" aria-selected="false">Теория</button>
+    <button role="tab" data-tab="j" aria-selected="false">Журнал</button>
+  </div>
+  <div id="body">
+    <section data-pane="e"><div id="exl"></div></section>
+    <section data-pane="c" hidden class="calc">
+      <div class="warnb">Функционалдық сынамаларды (тынысты ұстау, жүктеме) жүрек-қан тамыр немесе тыныс жүйесі ауруы бар студенттер орындамайды. Басыңыз айналса, бірден тоқтатыңыз.</div>
+      <h4>а) Функционалдық сынамалар</h4>
+      <div class="timer"><button class="pbtn" id="rrBtn">1 минуттық таймер</button><span class="tv" id="rrT">01:00</span><small style="color:var(--mu)">Тыныс санын санап, төменге жазыңыз.</small></div>
+      <div class="timer"><button class="pbtn" id="hbBtn">Тынысты ұстау секундомері</button><span class="tv" id="hbT">0,0 с</span></div>
+      <div class="timer"><button class="pbtn" id="toSt" disabled>→ Штанге</button><button class="pbtn" id="toGe" disabled>→ Генчи</button></div>
+      <div class="fg">
+        <label>Тыныс жиілігі, тыныштықта (рет/мин)<input id="f_rr0" type="number" inputmode="numeric" min="4" max="60"></label>
+        <label>Тыныс жиілігі, 20 отырып-тұрудан кейін<input id="f_rr1" type="number" inputmode="numeric" min="4" max="80"></label>
+        <label>Штанге сынамасы, с<input id="f_st" type="number" inputmode="decimal" min="0" max="300"></label>
+        <label>Генчи сынамасы, с<input id="f_ge" type="number" inputmode="decimal" min="0" max="200"></label>
+        <label>ӨТС (спирометр болса), л<input id="f_vc" type="number" inputmode="decimal" step="0.1" min="0" max="9"></label>
+        <label>Жынысы<select id="f_sex"><option value="f">Әйел</option><option value="m">Ер</option></select></label>
+      </div>
+      <div class="res" id="fRes">Мәндерді енгізіңіз.</div>
+      <h4>ә) Негізгі алмасу және тәуліктік энергия шығыны</h4>
+      <div class="fg">
+        <label>Массасы, кг<input id="b_m" type="number" inputmode="decimal" min="25" max="250"></label>
+        <label>Бойы, см<input id="b_h" type="number" inputmode="decimal" min="100" max="230"></label>
+        <label>Жасы, жыл<input id="b_a" type="number" inputmode="numeric" min="14" max="100"></label>
+        <label>Белсенділік (ФБК)<select id="b_pal"><option value="1.2">Отырықшы — 1,2</option><option value="1.375">Жеңіл — 1,375</option><option value="1.55" selected>Орташа — 1,55</option><option value="1.725">Жоғары — 1,725</option><option value="1.9">Өте жоғары — 1,9</option></select></label>
+      </div>
+      <div class="res" id="bRes">Жынысты (жоғарыда), массаны, бойды және жасты енгізіңіз.</div>
+      <button class="pbtn" id="bEx">Мысалды толтыру (20 жас, әйел, 58 кг, 165 см)</button>
+      <h4>б) Жанама калориметрия</h4>
+      <div class="fg">
+        <label>O₂ тұтыну, мл/мин<input id="k_o2" type="number" inputmode="decimal" min="50" max="5000"></label>
+        <label>CO₂ бөлу, мл/мин<input id="k_co2" type="number" inputmode="decimal" min="50" max="5000"></label>
+      </div>
+      <div class="res" id="kRes">O₂ мен CO₂ көлемін енгізіңіз.</div>
+      <button class="pbtn" id="kEx">Есептің мәндері (300 және 270 мл/мин)</button>
+      <h4>в) Тәуліктік рацион</h4>
+      <p style="margin:0 0 8px;font-size:13px;color:var(--mu)">Бір тәулікте жеген тағамдарды таңдап, массасын жазыңыз. Құрамы — анықтамалық орташа мәндер (100 г-да).</p>
+      <div id="diet"></div>
+      <button class="pbtn" id="dAdd">+ Өнім қосу</button>
+      <div class="res" id="dRes">Кем дегенде 3 өнім енгізіңіз.</div>
+    </section>
+    <section data-pane="r" hidden><div id="res"></div></section>
+    <section data-pane="t" hidden class="th">
+      <h4>Тыныс алу сатылары</h4>
+      <ul><li>Сыртқы тыныс (өкпе вентиляциясы).</li><li>Өкпедегі газ алмасу: O₂ қанға, CO₂ альвеолаға диффузияланады.</li><li>Газдардың қанмен тасымалдануы: O₂ — HbO₂ түрінде; CO₂ — негізінен HCO₃⁻ (карбоангидраза), аз бөлігі карбогемоглобин.</li><li>Тіндердегі газ алмасу.</li><li>Жасушалық тыныс алу: гликолиз → пируваттың тотығып декарбоксилденуі → Кребс циклі → тыныс алу тізбегі және тотығу фосфорлануы.</li></ul>
+      <h4>Катаболизм сатылары</h4>
+      <ul><li>I. Дайындық: полимерлер мономерлерге гидролизденеді (~1 % энергия, жылу).</li><li>II. Оттексіз: гликолиз (глюкоза → 2 пируват немесе 2 лактат), таза 2 АТФ.</li><li>III. Оттекті: Кребс циклі, тыныс алу тізбегі, тотығу фосфорлануы (классикалық есеппен 36 АТФ, қазіргі деректер бойынша 30–32 АТФ).</li></ul>
+      <div class="eq">C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + 2880 кДж</div>
+      <p>Калориялық коэффициенттер: нәруыз 17,2 кДж/г (4,1 ккал/г), көмірсу 17,2 кДж/г (4,1 ккал/г), май 38,9 кДж/г (9,3 ккал/г). Тыныс алу коэффициенті RQ = V(CO₂)/V(O₂): көмірсулар 1,0, нәруыздар ~0,8, майлар ~0,7.</p>
+      <h4>Реакциялар</h4>
+      <div class="eq">Ca(OH)₂ + CO₂ → CaCO₃↓ + H₂O<br>CaCO₃ + CO₂ + H₂O → Ca(HCO₃)₂</div>
+      <div class="eq">Сукцинат + МК (көк) → Фумарат + МК·H₂ (түссіз)</div>
+      <div class="eq">2H₂O₂ → 2H₂O + O₂↑ (каталаза)</div>
+      <p>Малонат құрылымы жағынан сукцинатқа ұқсас, ферменттің белсенді орталығы үшін сукцинатпен бәсекелеседі — бәсекелі тежеу.</p>
+      <h4>Қауіпсіздік техникасы</h4>
+      <ul><li>Ақ халат, нитрил қолғап, қорғаныс көзілдірігі.</li><li>Әк суына дем шығарғанда ерітіндіні ішке тартпау; әр студент жеке түтікше пайдаланады.</li><li>Шырақ пен шырпыны тек оқытушының рұқсатымен, жанғыш заттардан алыс пайдалану.</li><li>Шикі фаршпен қолғаппен жұмыс істеп, кейін үстел мен ыдыстарды дезинфекциялау.</li></ul>
+      <p class="note">Виртуалды уақыт жылдамдатылған: ×1 режимінде 1 секунд = 1 минут. Реакция жылдамдықтары модельдік мәндер.</p>
+    </section>
+    <section data-pane="j" hidden><ul id="logl"><li class="empty">Бақылаулар осында жазылады.</li></ul></section>
+  </div>
+</aside>
+
+<style>
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal[hidden]{display:none}
+.msheet{background:#fff;color:var(--ink);border-radius:18px;width:min(440px,100%);padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.msheet h3{margin:0 0 4px;font-size:17px}.msheet p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);font-weight:700;font-size:14.5px;cursor:pointer;padding:4px 8px}
+.opts button:hover{border-color:var(--acc)}
+.msheet .cn{margin-top:12px;width:100%}
+#wlc{position:fixed;inset:0;z-index:99999;background:rgba(17,27,43,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#wlc[hidden]{display:none}
+#wlc .wbx{background:#fff;color:#1b2433;border-radius:20px;width:100%;max-width:720px;max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#wlc h2{margin:0 0 10px;font-size:26px;line-height:1.2}
+#wlc p{margin:0 0 12px;color:#2b3445}#wlc ul{margin:0 0 18px;padding-left:22px}#wlc li{margin:0 0 8px}
+#wlc .go{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#1565d8;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#wlc .wbx{padding:18px 18px 16px;font-size:15px}#wlc h2{font-size:21px}}
+</style>
+<div class="modal" id="pk" hidden><div class="msheet" role="dialog" aria-modal="true" aria-labelledby="pkT"><h3 id="pkT"></h3><p id="pkD"></p><div class="opts" id="pkO"></div><button class="pbtn cn" id="pkC">Болдырмау</button></div></div>
+
+<div id="wlc" role="dialog" aria-modal="true" aria-labelledby="wlcT"><div class="wbx">
+<h2 id="wlcT">Виртуалды зертханаға қош келдіңіз</h2>
+<p>Үстелде әк суы, NaOH, сукцинат, малонат, метилен көгі, вазелин майы мен H₂O₂, сонымен қатар тұқымы бар колбалар, фарш, картоп пен бауыр кесектері, шыны түтікше, резеңке алмұрт, шырақ, шырпы, пипеткалар мен су моншасы тұр. Әр тәжірибеге не керек екенін өзіңіз анықтайсыз.</p>
+<ul>
+<li><b>Затты жылжыту:</b> оны басып тұрып сүйреңіз. Пробирканы штативке немесе су моншасына апарып қоюға болады.</li>
+<li><b>Мл өлшеп құю:</b> пипетканы құтыға апарып көлемін таңдаңыз, содан кейін пробиркаға апарыңыз. Тамызғышы бар құтыны пробиркаға тікелей апарып тамызасыз.</li>
+<li><b>Дем шығару:</b> шыны түтікшені пробиркаға апарыңыз; бөлме ауасын өткізу үшін резеңке алмұртты апарыңыз. Жүктеме үшін орындықты түртіңіз.</li>
+<li><b>Шырақ пен шырпы:</b> оларды түртіп тұтатасыз немесе бықсытасыз, содан кейін колбаға немесе пробирка аузына апарасыз.</li>
+<li><b>Ақпарат және әрекеттер:</b> затты бір рет түртіңіз; <b>жақындату</b> — екі рет түртіңіз. Камера: бос жерді сүйресеңіз айналады, екі саусақпен немесе дөңгелекпен жақындайды.</li>
+<li>2-тәжірибенің өлшеулері мен есептеулері панельдің <b>«Есептеулер»</b> бөлімінде. Ыдысты жуу үшін оны <b>қалдық ыдысына</b> апарыңыз.</li>
+</ul>
+<button class="go" type="button">Бастау</button>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const FONT='Inter, system-ui, sans-serif';
+try{await Promise.race([Promise.all([document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+
+/* ================= renderer ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);const el=renderer.domElement;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde4ec);scene.fog=new THREE.Fog(0xdde4ec,45,100);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,200);camera.position.set(0,13,15);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7a88,.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,16,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:9,bottom:-9,far:50});
+sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const GLASS=new THREE.MeshPhysicalMaterial({color:0xeef8ff,roughness:.04,metalness:0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,envMapIntensity:1.4});
+const AMBER=new THREE.MeshPhysicalMaterial({color:0x8a4b14,roughness:.1,transparent:true,opacity:.55,depthWrite:false});
+const liq=(c,o=.72)=>new THREE.MeshStandardMaterial({color:c,roughness:.15,transparent:true,opacity:o,depthWrite:false});
+const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+const cyl=(rt,rb,h,m,seg=28,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+function at(m,x,y,z){m.position.set(x,y,z);return m}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function bandTex(lines,bg='#ffffff',fg='#14213d'){return canvasTex(512,180,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let fs=i?30:40;g.font=`${i?500:700} ${fs}px ${FONT}`;while(g.measureText(t).width>w*.92&&fs>16){fs-=2;g.font=`${i?500:700} ${fs}px ${FONT}`}g.fillText(t,w/2,h/2+(i-(lines.length-1)/2)*48)})})}
+function band(r,h,lines,y,bg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true,-Math.PI/2.3,Math.PI/1.15),new THREE.MeshStandardMaterial({map:bandTex(lines,bg),roughness:.8,side:THREE.DoubleSide}));m.position.y=y;return m}
+const colorOf=s=>new THREE.Color(s);
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+/* ================= room & table ================= */
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(140,140),std(0xb9c2cc,.9));f.rotation.x=-Math.PI/2;f.position.y=-7;f.receiveShadow=true;scene.add(f);
+ const w=new THREE.Mesh(new THREE.PlaneGeometry(140,40),std(0xd3dbe4,.95));w.position.set(0,8,-11);scene.add(w);
+ const t=box(20.6,.3,10.6,std(0x2b3440,.5));t.position.y=-.15;t.receiveShadow=true;scene.add(t);
+ const e=box(20.7,.08,10.7,std(0x1d242d,.4));e.position.y=-.32;scene.add(e);
+ for(const [x,z] of [[-9.9,-4.9],[9.9,-4.9],[-9.9,4.9],[9.9,4.9]]){const l=box(.4,6.7,.4,std(0x5d6876,.5,.4));l.position.set(x,-3.7,z);l.castShadow=true;scene.add(l)}
+ const mt=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#384454';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=5;rr(g,10,10,w-20,h-20,28);g.stroke();g.fillStyle='rgba(255,255,255,.4)';g.font=`700 34px ${FONT}`;g.textAlign='center';g.fillText('Жұмыс аймағы',w/2,h-30)});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(19.6,5.2),new THREE.MeshStandardMaterial({map:mt,roughness:.9}));m.rotation.x=-Math.PI/2;m.position.set(0,.003,2.45);m.receiveShadow=true;scene.add(m)}
+
+/* ================= labels ================= */
+const labels=[];let labelsOn=true;
+function makeLabel(text,small){const c=document.createElement('canvas'),g=c.getContext('2d');const fs=small?34:38;g.font=`600 ${fs}px ${FONT}`;const w=Math.ceil(g.measureText(text).width)+30;c.width=w;c.height=58;
+  g.font=`600 ${fs}px ${FONT}`;g.fillStyle='rgba(255,255,255,.93)';rr(g,2,2,w-4,54,14);g.fill();g.fillStyle='#14213d';g.textBaseline='middle';g.fillText(text,15,31);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const k=isTouch?.0062:.005;s.userData.bs=[w*k,58*k];s.scale.set(w*k,58*k,1);s.center.set(.5,0);s.renderOrder=20;s.userData.isLabel=true;return s}
+
+/* ================= registry ================= */
+const items={},pick=[];
+function reg(id,g,o){g.position.set(o.x,o.y||0,o.z);g.userData={...g.userData,id,kind:o.kind||'misc',r:o.r,h:o.h,name:o.name,info:o.info,drag:o.drag!==false,restY:o.restY||0};
+  const hit=o.box?box(...o.box,HIT):new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,o.h,12),HIT);hit.position.y=o.box?o.box[1]/2:o.h/2;hit.userData.hit=true;g.add(hit);
+  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.castShadow=!m.material.transparent;m.receiveShadow=true}});
+  scene.add(g);items[id]=g;pick.push(g);if(o.label)setLabel(g,o.label,o.ly);return g}
+function setLabel(g,text,ly){if(g.userData.label){g.remove(g.userData.label);labels.splice(labels.indexOf(g.userData.label),1)}const s=makeLabel(text,g.userData.kind==='tube');s.position.y=(ly??g.userData.h)+.18;s.visible=labelsOn;g.add(s);g.userData.label=s;labels.push(s)}
+
+/* ================= substances ================= */
+const SUB={
+ water:{n:'Дистилденген су',c:'#d9ecff',a:.22},
+ lime:{n:'Әк суы Ca(OH)₂ (қаныққан)',c:'#eef6ff',a:.25,ca:.02,base:.04},
+ baoh:{n:'Ba(OH)₂ (қаныққан)',c:'#eef6ff',a:.25,ca:.23,base:.46},
+ naoh:{n:'NaOH 0,01 %',c:'#f4f8ff',a:.2,base:.0025},
+ php:{n:'Фенолфталеин 1 %',c:'#f6f8fb',a:.2,php:1},
+ succ:{n:'Натрий сукцинаты 2 %',c:'#f6f8fb',a:.2,succ:1},
+ malon:{n:'Натрий малонаты 1 %',c:'#f6f8fb',a:.2,malon:1},
+ mb:{n:'Метилен көгі 0,02 %',c:'#1f4fd1',a:.92,mb:1},
+ vas:{n:'Вазелин майы',c:'#f6efcf',a:.7,oil:1},
+ h2o2:{n:'H₂O₂ 3 %',c:'#f3f8ff',a:.2,h2o2:1}
+};
+const SOLID={mince:{n:'тауық бұлшықетінің фаршы',c:0xc97b7b,act:1},mince_b:{n:'қайнатылған фарш',c:0xa08a78,act:0},potr:{n:'шикі картоп',c:0xefe2b0,cat:.45},potb:{n:'қайнатылған картоп',c:0xe3d396,cat:0},liver:{n:'бауыр',c:0x6e2a2a,cat:1}};
+const DROP=.05;
+const mkV=()=>({c:{},T:20,m37:0,co2:0,solid:null,sdh:0,sT:0,dec:null,foam:0,catR:0,catT:-99,tags:{}});
+const tot=v=>{let s=0;for(const k in v.c)s+=v.c[k];return s};
+const P=(v,p)=>{let s=0;for(const k in v.c){const q=SUB[k][p];if(q)s+=v.c[k]*(q===true?1:q)}return s};
+const has=(v,p)=>P(v,p)>1e-6;const ml=(v,k)=>v.c[k]||0;
+function add(v,k,x){if(x<=0)return;v.c[k]=(v.c[k]||0)+x}
+function portion(v,x){const T=tot(v);const o={};if(T<=0)return o;const f=Math.min(1,x/T);for(const k in v.c){o[k]=v.c[k]*f;v.c[k]-=o[k];if(v.c[k]<1e-6)delete v.c[k]}v.co2*=(1-f);return o}
+function clean(v){Object.assign(v,mkV())}
+
+/* ================= builders ================= */
+function bottle(sub,lines,{r=.24,h=.72,dropper=false,amber=false,cap=0x22324d}={}){const g=new THREE.Group();const gm=amber?AMBER:GLASS;const S=SUB[sub];
+  const b=cyl(r,r,h,gm);b.position.y=h/2;g.add(b);const sh=cyl(r*.42,r,h*.2,gm);sh.position.y=h+h*.1;g.add(sh);
+  const l=cyl(r*.9,r*.9,h*.6,liq(S.c,Math.max(.35,S.a)));l.position.y=h*.3+.02;l.renderOrder=1;g.add(l);
+  if(dropper){g.add(at(cyl(r*.36,r*.36,h*.12,std(0x2b2b2b,.6)),0,h*1.26,0));const bu=new THREE.Mesh(new THREE.SphereGeometry(r*.34,18,12),std(0x1f1f1f,.5));bu.scale.y=1.5;bu.position.y=h*1.45;g.add(bu)}
+  else g.add(at(cyl(r*.44,r*.44,h*.2,std(cap,.45)),0,h*1.3,0));
+  g.add(band(r*1.01,h*.46,lines,h*.46));return g}
+function tube(n){const g=new THREE.Group();
+  const w=cyl(.12,.12,1.08,GLASS,22,true);w.position.y=.66;g.add(w);
+  const bt=new THREE.Mesh(new THREE.SphereGeometry(.12,18,8,0,Math.PI*2,Math.PI/2,Math.PI/2),GLASS);bt.position.y=.12;g.add(bt);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.125,.015,8,22),GLASS);rim.rotation.x=Math.PI/2;rim.position.y=1.2;g.add(rim);
+  const lm=liq(0xffffff,.4);const lg=new THREE.CylinderGeometry(.105,.105,1,18);lg.translate(0,.5,0);
+  const l=new THREE.Mesh(lg,lm);l.position.y=.12;l.renderOrder=1;l.scale.y=.001;l.visible=false;g.add(l);
+  const lb=new THREE.Mesh(new THREE.SphereGeometry(.105,16,8,0,Math.PI*2,Math.PI/2,Math.PI/2),lm);lb.position.y=.12;lb.visible=false;g.add(lb);
+  const om=liq(0xf6efcf,.8);const og=new THREE.CylinderGeometry(.104,.104,1,18);og.translate(0,.5,0);const oil=new THREE.Mesh(og,om);oil.renderOrder=2;oil.visible=false;g.add(oil);
+  const fm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,transparent:true,opacity:.92});const fg=new THREE.CylinderGeometry(.106,.106,1,18);fg.translate(0,.5,0);const foam=new THREE.Mesh(fg,fm);foam.visible=false;foam.renderOrder=3;g.add(foam);
+  const pc=new THREE.Mesh(new THREE.DodecahedronGeometry(.075,0),std(0xc97b7b,.8));pc.position.y=.19;pc.scale.set(1,.7,1);pc.visible=false;g.add(pc);
+  const bub=new THREE.Group();const bm=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.7,roughness:.1});for(let i=0;i<10;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.012,8,6),bm);s.position.set((Math.random()-.5)*.14,Math.random(),(Math.random()-.5)*.14);s.userData.ph=Math.random();bub.add(s)}bub.visible=false;g.add(bub);
+  g.userData.parts={l,lb,lm,oil,om,foam,pc,bub};g.userData.v=mkV();g.userData.n=n;return g}
+function setTubeLook(t){const p=t.userData.parts,v=t.userData.v,L=look(v);const T=tot(v);const H=Math.min(1.02,T*.075);
+  const oilH=ml(v,'vas')>0?Math.min(.25,ml(v,'vas')*.075+.01):0;const lh=Math.max(0,H-oilH);
+  p.l.visible=p.lb.visible=T>.001&&lh>.0005;p.l.scale.y=Math.max(.001,lh);p.lm.color.set(L.col);p.lm.opacity=L.a;
+  p.oil.visible=oilH>0;if(oilH>0){p.oil.position.y=.12+lh;p.oil.scale.y=oilH}
+  p.foam.visible=v.foam>.01;if(v.foam>.01){p.foam.position.y=.12+H;p.foam.scale.y=Math.min(1.08-H,v.foam)}
+  p.pc.visible=!!v.solid;if(v.solid)p.pc.material.color.set(SOLID[v.solid.t].c)}
+
+/* ================= racks & tubes ================= */
+const zones={};
+function rackBuild(n=8){const g=new THREE.Group();const m=std(0xe8e2d2,.7);const b=(w,h,d,x,y,z)=>{const q=box(w,h,d,m);q.position.set(x,y,z);g.add(q)};const W=n*.5+.3;
+  b(W,.06,.7,0,.03,0);b(.08,.75,.6,-W/2+.04,.38,0);b(.08,.75,.6,W/2-.04,.38,0);b(W,.05,.12,0,.72,.22);b(W,.05,.12,0,.72,-.22);for(let i=0;i<=n;i++)b(.1,.05,.34,-n*.25+i*.5,.72,0);return g}
+const RACKS=[{x:-6.2,z:1.5},{x:-1.6,z:1.5}];
+RACKS.forEach((R,i)=>{reg('rack'+i,rackBuild(),{x:R.x,z:R.z,r:.3,h:.75,drag:false,box:[4.3,.08,.7],name:'Пробирка штативі',info:'Пробиркаларды осында қоясыз.'});
+  zones['rack'+i]={type:'rack',slots:[...Array(8)].map((_,k)=>V(R.x-1.75+k*.5,0,R.z)),occ:Array(8).fill(null),box:[R.x-2.2,R.x+2.2,R.z-.5,R.z+.5]}});
+const TUBES=[];
+for(let i=0;i<16;i++){const zn=zones['rack'+(i<8?0:1)],k=i%8;const t=reg('t'+(i+1),tube(i+1),{x:zn.slots[k].x,z:zn.slots[k].z,r:.16,h:1.22,kind:'tube',name:`${i+1}-пробирка`,info:'Пробирка. Түртсеңіз — ішіндегісі мен әрекеттер.',label:String(i+1)});
+  zn.occ[k]=t;t.userData.slot={z:'rack'+(i<8?0:1),k};TUBES.push(t)}
+
+/* ================= equipment ================= */
+// straw
+const straw=new THREE.Group();{const g=cyl(.035,.035,1.3,GLASS,12,true);g.position.y=.65;straw.add(g);straw.add(at(cyl(.05,.05,.1,std(0x3a7bd5,.5)),0,1.25,0));straw.add(at(cyl(.08,.1,.04,std(0x444444,.5)),0,.02,0))}
+reg('straw',straw,{x:3.0,z:1.3,r:.2,h:1.32,kind:'straw',name:'Шыны түтікше',info:'Пробиркаға апарсаңыз, ол арқылы дем шығарасыз. Ерітіндіні ішке тартпаңыз!',label:'Шыны түтікше'});
+// rubber bulb
+const bulb=new THREE.Group();{const b=new THREE.Mesh(new THREE.SphereGeometry(.2,20,14),std(0xb3261e,.55));b.scale.y=1.25;b.position.y=.25;bulb.add(b);bulb.add(at(cyl(.03,.03,.6,GLASS,10),0,.78,0))}
+reg('bulb',bulb,{x:4.1,z:1.3,r:.24,h:1.1,kind:'bulb',name:'Резеңке алмұрт',info:'Пробиркаға апарсаңыз, бөлме ауасын 10 рет өткізеді. Колбаға апарсаңыз, колбадағы ауаны алады, содан кейін оны әк суы арқылы өткізуге болады.',label:'Резеңке алмұрт'});
+bulb.userData.air='room';
+// pipettes & dropper
+function pipetteBuild(len,cap,col){const g=new THREE.Group();const gl=cyl(.035,.035,len,12,GLASS);gl.position.y=len/2+.1;g.add(gl);g.add(at(cyl(.008,.035,.12,GLASS,10),0,.06,0));
+  const lm=liq(0xffffff,.8);const lg=new THREE.CylinderGeometry(.027,.027,1,10);lg.translate(0,.5,0);const l=new THREE.Mesh(lg,lm);l.position.y=.1;l.scale.y=.001;l.visible=false;l.renderOrder=1;g.add(l);
+  const mk=new THREE.MeshBasicMaterial({color:0x333333});for(let i=1;i<=5;i++){const t=box(.04,.006,.002,mk);t.position.set(0,.1+len*i/6,.036);g.add(t)}
+  const bu=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),std(col,.5));bu.scale.y=1.4;bu.position.y=len+.22;g.add(bu);
+  g.add(at(cyl(.09,.11,.04,std(0x444444,.5)),0,0.02,0));g.userData.p={l,lm,len};g.userData.cap=cap;g.userData.load=null;return g}
+reg('pip1',pipetteBuild(1.1,1,0xd33a2c),{x:5.6,z:1.3,r:.2,h:1.45,kind:'pipette',name:'Пипетка 1 мл',info:'Құтыға апарып, көлемін таңдаңыз (0,5 немесе 1 мл). Содан кейін құятын ыдысқа апарыңыз.',label:'Пипетка 1 мл'});
+reg('pip5',pipetteBuild(1.4,5,0x2c6ed3),{x:6.4,z:1.3,r:.2,h:1.75,kind:'pipette',name:'Пипетка 5 мл',info:'1, 2 немесе 5 мл өлшеп алуға арналған.',label:'Пипетка 5 мл'});
+const drp=new THREE.Group();
+{const gl=cyl(.04,.04,.5,12,GLASS);gl.position.y=.35;drp.add(gl);drp.add(at(cyl(.01,.04,.1,GLASS,10),0,.05,0));
+ const lm=liq(0xffffff,.8);const lg=new THREE.CylinderGeometry(.031,.031,1,10);lg.translate(0,.5,0);const l=new THREE.Mesh(lg,lm);l.position.y=.1;l.scale.y=.001;l.visible=false;l.renderOrder=1;drp.add(l);
+ const bu=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),std(0x1f1f1f,.5));bu.scale.y=1.6;bu.position.y=.68;drp.add(bu);drp.add(at(cyl(.08,.1,.04,std(0x444444,.5)),0,.02,0));
+ drp.userData.p={l,lm,len:.5};drp.userData.cap=1;drp.userData.load=null}
+reg('drp',drp,{x:7.2,z:1.3,r:.18,h:.82,kind:'dropper',name:'Тамызғыш',info:'Кез келген ерітіндіге апарсаңыз, ол толады. Содан кейін ыдысқа апарып, тамшы санын таңдайсыз.',label:'Тамызғыш'});
+const rod=new THREE.Group();{const r=cyl(.025,.025,1.5,10,GLASS);r.rotation.z=Math.PI/2;r.position.y=.03;rod.add(r)}
+reg('rod',rod,{x:8.4,z:2.6,r:.4,h:.1,box:[1.5,.2,.3],kind:'rod',name:'Шыны таяқша',info:'Пробиркадағы ерітіндіні араластыру үшін.',label:'Шыны таяқша'});
+// stopwatch
+const swC=document.createElement('canvas');swC.width=256;swC.height=128;const swG=swC.getContext('2d');const swT=new THREE.CanvasTexture(swC);swT.colorSpace=THREE.SRGBColorSpace;
+const sw=new THREE.Group();{sw.add(at(cyl(.32,.32,.1,std(0x2f3a4a,.4,.3),32),0,.05,0));const f=new THREE.Mesh(new THREE.CircleGeometry(.26,32),new THREE.MeshBasicMaterial({map:swT}));f.rotation.x=-Math.PI/2;f.position.y=.105;sw.add(f);sw.add(at(cyl(.05,.05,.08,std(0x9aa3ae,.3,.8)),0,.06,-.35))}
+reg('sw',sw,{x:8.6,z:-1.4,r:.35,h:.15,kind:'sw',name:'Секундомер',info:'Түртіп іске қосасыз немесе тоқтатасыз. Виртуалды уақытты көрсетеді.',label:'Секундомер'});
+const SW={on:false,t:0,txt:null};function swDraw(){swG.fillStyle='#0d1b14';swG.fillRect(0,0,256,128);swG.fillStyle=SW.on?'#5dff9c':'#b8ffd2';swG.font=`700 54px ${FONT}`;swG.textAlign='center';swG.textBaseline='middle';
+  let s=SW.txt;if(!s){const m=Math.floor(SW.t),ss=Math.floor((SW.t-m)*60);s=`${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`}swG.fillText(s,128,66);swT.needsUpdate=true}swDraw();
+// water bath
+const bathC=document.createElement('canvas');bathC.width=512;bathC.height=128;const bathG=bathC.getContext('2d');const bathT=new THREE.CanvasTexture(bathC);bathT.colorSpace=THREE.SRGBColorSpace;
+const bath=new THREE.Group();const BATH={on:false,T:20};
+{const m=std(0xdfe3e8,.4,.3);bath.add(at(box(2.4,.7,1.5,m),0,.35,0));const wt=box(2.2,.02,1.3,liq(0x7fb8e8,.75));wt.position.y=.68;bath.add(wt);
+ const lid=new THREE.MeshStandardMaterial({color:0xcfd5dc,roughness:.4,metalness:.4});for(let i=0;i<2;i++){const b=box(2.3,.03,.12,lid);b.position.set(0,.72,-.42+i*.84);bath.add(b)}
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.25),new THREE.MeshBasicMaterial({map:bathT}));p.position.set(0,.4,.752);bath.add(p)}
+function bathDraw(){bathG.fillStyle='#0d1b14';bathG.fillRect(0,0,512,128);bathG.fillStyle=BATH.on?'#5dff9c':'#6f8a7a';bathG.font=`700 56px ${FONT}`;bathG.textBaseline='middle';bathG.fillText(`${Math.round(BATH.T)} °C`,24,66);bathG.font=`600 30px ${FONT}`;bathG.textAlign='right';bathG.fillText(BATH.on?'қосулы':'өшірулі',490,66);bathG.textAlign='left';bathT.needsUpdate=true}bathDraw();
+reg('bath',bath,{x:4.4,z:-3.4,r:1.2,h:.75,drag:false,box:[2.4,.75,1.5],kind:'bath',name:'Су моншасы (термостат, 37 °C)',info:'Түртіп қосасыз. Пробирканы су моншасына апарып қойсаңыз, ол 37 °C-та ұсталады.',label:'Су моншасы 37 °C'});
+zones.bath={type:'bath',slots:[...Array(8)].map((_,k)=>V(4.4-.9+(k%4)*.6,.25,-3.4-.3+Math.floor(k/4)*.6)),occ:Array(8).fill(null),box:[3.2,5.6,-4.15,-2.65]};
+// waste
+const waste=new THREE.Group();{waste.add(at(cyl(.5,.42,.8,std(0x6f7c8c,.5,.3),28,true),0,.4,0));waste.add(at(cyl(.42,.42,.02,std(0x3a4350,.6)),0,.05,0));waste.add(band(.505,.3,['Қалдық ыдысы'],.45,'#f6d365'))}
+reg('waste',waste,{x:8.5,z:-3.4,r:.55,h:.85,drag:false,kind:'waste',name:'Қалдық ыдысы',info:'Пробирканы, пипетканы осында апарсаңыз, ол босатылып, жуылады.',label:'Қалдық ыдысы'});
+// stool (exertion)
+const stool=new THREE.Group();{const w=std(0xb9874b,.6);stool.add(at(cyl(.42,.42,.08,w,24),0,.9,0));for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const l=cyl(.04,.05,.9,std(0x6f7c8c,.4,.5),8);l.position.set(Math.cos(a)*.3,.45,Math.sin(a)*.3);stool.add(l)}}
+reg('stool',stool,{x:6.8,z:-1.4,r:.45,h:.95,drag:false,kind:'stool',name:'Орындық (жүктеме)',info:'Түртіп, «20 рет отырып-тұру» әрекетін таңдаңыз. Жүктемеден кейінгі 5 минутта CO₂ түзілуі артады.',label:'Орындық: жүктеме'});
+const LOAD={t:-99};const exerted=()=>G-LOAD.t<5;
+// candle on wire
+const candle=new THREE.Group();
+{candle.add(at(cyl(.12,.14,.04,std(0x6f7c8c,.4,.5)),0,.02,0));const wire=cyl(.012,.012,1.4,std(0x9aa3ae,.3,.8),8);wire.position.y=.72;candle.add(wire);
+ const hook=cyl(.012,.012,.35,std(0x9aa3ae,.3,.8),8);hook.rotation.z=Math.PI/2;hook.position.set(.17,1.42,0);candle.add(hook);
+ const cd=cyl(.05,.05,.22,std(0xf6f1e4,.7),12);cd.position.set(.34,1.31,0);candle.add(cd);candle.add(at(cyl(.006,.006,.05,std(0x222222,.6)),.34,1.44,0));
+ const fl=new THREE.Mesh(new THREE.ConeGeometry(.035,.14,12),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(.34,1.53,0);fl.visible=false;candle.add(fl);
+ const pl=new THREE.PointLight(0xffa040,0,2.5);pl.position.set(.34,1.6,0);candle.add(pl);candle.userData.p={fl,pl};candle.userData.lit=false}
+reg('candle',candle,{x:-8.8,z:-1.6,r:.4,h:1.6,kind:'candle',name:'Сымға бекітілген шырақ',info:'Түртіп тұтатасыз. Жанып тұрған шырақты колбаға апарсаңыз, ол колбаның ішіне енгізіледі.',label:'Шырақ'});
+// splint
+const splint=new THREE.Group();
+{const s=box(.9,.03,.03,std(0xd9b27c,.8));s.position.set(0,.05,0);splint.add(s);const tip=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),std(0x2a1d14,.8));tip.position.set(.45,.05,0);splint.add(tip);
+ const em=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:.9}));em.position.set(.46,.05,0);em.visible=false;splint.add(em);
+ const fl=new THREE.Mesh(new THREE.ConeGeometry(.03,.12,10),new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(.5,.12,0);fl.visible=false;splint.add(fl);
+ splint.userData.p={em,fl,tip};splint.userData.st='off'}
+reg('splint',splint,{x:-7.6,z:-1.4,r:.45,h:.15,box:[.95,.2,.25],kind:'splint',name:'Шырпы (ағаш шақпақ)',info:'Түртіп тұтатасыз, содан кейін «Үрлеп сөндіру» арқылы бықсытасыз. Бықсыған шырпыны пробирка аузына апарыңыз: O₂ бөлінсе, ол қайта тұтанады.',label:'Шырпы'});
+function setSplint(st){splint.userData.st=st;const p=splint.userData.p;p.fl.visible=st==='lit';p.em.visible=st==='smolder';p.tip.material.color.set(st==='off'?0x2a1d14:0x1a1a1a)}
+function setCandle(on){candle.userData.lit=on;candle.userData.p.fl.visible=on;candle.userData.p.pl.intensity=on?1.2:0}
+// flasks with seeds
+function flaskBuild(boiled){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.55,.9,28,1,true),GLASS);b.position.y=.45;g.add(b);g.add(at(cyl(.55,.55,.02,GLASS),0,.01,0));
+  const n=cyl(.16,.16,.35,GLASS,20,true);n.position.y=1.07;g.add(n);const st=cyl(.18,.15,.18,std(0x8b5a2b,.8),16);st.position.y=1.28;g.add(st);
+  const sm=std(boiled?0xb59a6e:0xe6d79a,.8);for(let i=0;i<40;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),sm);const a=Math.random()*6.28,r=Math.random()*.42;s.position.set(Math.cos(a)*r,.06+Math.random()*.12,Math.sin(a)*r);s.scale.set(1,.7,1);g.add(s)}
+  if(!boiled){const sp=std(0xf4f4e8,.8);for(let i=0;i<14;i++){const s=cyl(.008,.008,.12,sp,5);const a=Math.random()*6.28,r=Math.random()*.38;s.position.set(Math.cos(a)*r,.22,Math.sin(a)*r);s.rotation.z=(Math.random()-.5);g.add(s)}}
+  g.userData.st=st;g.userData.open=false;g.userData.germ=!boiled;return g}
+reg('fl1',flaskBuild(false),{x:-7.4,z:-3.5,r:.6,h:1.38,kind:'flask',name:'1-колба: 50 г өніп келе жатқан тұқым',info:'Тығындалып, 24 сағат жылы жерде тұрған (оқытушы алдын ала дайындаған). Жанып тұрған шырақты немесе резеңке алмұртты апарыңыз.',label:'1-колба: өнген тұқым'});
+reg('fl2',flaskBuild(true),{x:-5.9,z:-3.5,r:.6,h:1.38,kind:'flask',name:'2-колба: 50 г қайнатылған тұқым',info:'Тығындалып, 24 сағат жылы жерде тұрған. Жанып тұрған шырақты немесе резеңке алмұртты апарыңыз.',label:'2-колба: қайнатылған тұқым'});
+// solid sample dishes
+function dishBuild(col,shape){const g=new THREE.Group();g.add(at(cyl(.36,.33,.06,GLASS,28),0,.03,0));const m=std(col,.8);
+  for(let i=0;i<5;i++){const p=new THREE.Mesh(shape==='mince'?new THREE.DodecahedronGeometry(.08,0):new THREE.BoxGeometry(.14,.09,.12),m);p.position.set((Math.random()-.5)*.36,.1,(Math.random()-.5)*.36);p.rotation.y=Math.random()*3;g.add(p)}return g}
+const SDISH=[['mince','Фарш (тауық бұлшықеті)','Фарш',-4.4],['mince_b','Қайнатылған фарш','Қайнатылған фарш',-3.4],['potr','Шикі картоп кесектері','Шикі картоп',-.9],['potb','Қайнатылған картоп кесектері','Қайнатылған картоп',.1],['liver','Бауыр кесектері','Бауыр',1.1]];
+SDISH.forEach(([k,n,lb,x])=>{const g=reg('d_'+k,dishBuild(SOLID[k].c,k.startsWith('mince')?'mince':'piece'),{x,z:-1.4,r:.38,h:.2,kind:'sdish',name:n,info:k==='mince'?'Пробиркаға апарсаңыз, 1 г фарш салынады. Алдымен суық су құйылған стаканға 3 рет апарып жуыңыз (эндогенді субстраттардан тазарту).':'Пробиркаға апарсаңыз, бір кесек (≈1 г) салынады.',label:lb});g.userData.solid=k;g.userData.washed=0});
+// cold water beaker
+const cw=new THREE.Group();{const r=.42,h=.7;const w=cyl(r,r*.97,h,GLASS,32,true);w.position.y=h/2;cw.add(w);cw.add(at(cyl(r*.97,r*.97,.02,GLASS),0,.01,0));const l=cyl(r*.95,r*.93,.5,liq(0xcfe6ff,.35));l.position.y=.26;l.renderOrder=1;cw.add(l)}
+reg('cold',cw,{x:-2.2,z:-1.4,r:.45,h:.72,kind:'cold',name:'Суық су құйылған стакан',info:'Фарш табақшасын осында апарсаңыз, фарш суық сумен бір рет жуылады (барлығы 3 рет керек).',label:'Суық су'});
+
+/* ================= reagent bottles ================= */
+const SHORT={lime:'Әк суы',baoh:'Ba(OH)₂',naoh:'NaOH 0,01 %',succ:'Сукцинат 2 %',malon:'Малонат 1 %',vas:'Вазелин майы',h2o2:'H₂O₂ 3 %',water:'Су',php:'Фенолфталеин',mb:'Метилен көгі'};
+const INFO_B={lime:'Қаныққан әк суы: CO₂-мен ақ CaCO₃ тұнбасын береді.',baoh:'Қаныққан барий гидроксиді: әк суының орнына қолдануға болады.',naoh:'0,01 % NaOH: фенолфталеинмен қызғылт; CO₂ сіңген сайын түссізденеді.',succ:'Сукцинатдегидрогеназаның субстраты.',malon:'Сукцинатдегидрогеназаның бәсекелі ингибиторы.',vas:'Пробирканың бетіне 1 мл құйылады: O₂ кірмейді.',h2o2:'3 % сутек асқын тотығы: каталаза субстраты.',water:'Дистилденген су.',php:'1 % фенолфталеин: сілтілі ортада қызғылт.',mb:'0,02 % метилен көгі: сутектің жасанды акцепторы.'};
+function regBottle(sub,lines,x,z,type){const dropper=type==='drop';const g=bottle(sub,lines,{dropper,r:dropper?.2:.24,h:dropper?.6:.72});
+  const h=dropper?.6*1.6:.72*1.4;const b=reg('b_'+sub,g,{x,z,r:dropper?.24:.28,h,kind:'bottle',name:SUB[sub].n,info:INFO_B[sub]+(dropper?' Құтыда тамызғыш бар: ыдысқа тікелей апарып тамызасыз.':' Мл өлшеу үшін пипетканы құтыға апарыңыз.'),label:SHORT[sub]});b.userData.sub=sub;b.userData.btype=type;return b}
+[['lime',['Ca(OH)₂','әк суы, қаныққан']],['baoh',['Ba(OH)₂','қаныққан']],['naoh',['NaOH','0,01 %']],['succ',['Na сукцинаты','2 %']],['malon',['Na малонаты','1 %']],['vas',['Вазелин','майы']],['h2o2',['H₂O₂','3 %']],['water',['H₂O','дистилденген']]].forEach(([s,l],i)=>regBottle(s,l,-3.6+i*.7,-4.3,'ml'));
+[['php',['Фенолфталеин','1 %']],['mb',['Метилен көгі','0,02 %']]].forEach(([s,l],i)=>regBottle(s,l,-3.2+i*.7,-3.35,'drop'));
+Object.values(items).filter(o=>o.userData.kind==='bottle').forEach((o,i)=>{const s=o.userData.label;if(s){s.position.y=o.userData.h+.18+(i%2)*.4;s.userData.near=1}});
+
+/* ================= effects ================= */
+const stream=new THREE.Mesh((()=>{const g=new THREE.CylinderGeometry(.018,.018,1,8);g.translate(0,-.5,0);return g})(),liq(0xffffff,.7));stream.visible=false;stream.renderOrder=3;scene.add(stream);
+const dropM=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),liq(0xffffff,.85));dropM.visible=false;scene.add(dropM);
+function ringMesh(c){const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=5;scene.add(m);return m}
+const tRing=ringMesh(0x2ecc71),hA=ringMesh(0xb57bff);
+function wp(o){return o.getWorldPosition(new THREE.Vector3())}
+function showRing(m,o,col){if(!o){m.visible=false;return}const p=wp(o);const r=o.userData.r+.12;m.position.set(p.x,.012,p.z);m.scale.set(r,r,1);if(col!=null)m.material.color.set(col);m.visible=true}
+
+/* ================= virtual time ================= */
+let G=0,speed=1;const fmtMin=m=>{const mm=Math.floor(m),ss=Math.round((m-mm)*60);return ss?`${mm} мин ${ss} с`:`${mm} мин`};
+
+/* ================= chemistry ================= */
+function caTot(v){return P(v,'ca')}
+function caco3(v){const C=caTot(v);if(C<=0)return 0;const x=v.co2;return x<=C?x:Math.max(0,2*C-x)}
+function netBase(v){return P(v,'base')-v.co2}
+function sdhKind(v){const s=v.solid;if(!s||!s.t.startsWith('mince')||!has(v,'mb'))return null;if(s.t==='mince_b')return 's3';if(ml(v,'malon')>0&&ml(v,'succ')>0)return 's4';if(ml(v,'succ')>0)return 's1';if(ml(v,'water')>0)return 's2';return null}
+function look(v){const T=tot(v);const L={col:'#ffffff',a:.3,txt:[]};if(T<=0){L.txt.push(v.solid?'тек қатты үлгі':'бос');return L}
+  let r=0,g=0,b=0,a=0;for(const k in v.c){if(k==='vas')continue;const c=colorOf(SUB[k].c),w=v.c[k];r+=c.r*w;g+=c.g*w;b+=c.b*w;a+=SUB[k].a*w}const Tl=T-ml(v,'vas');if(Tl>0){L.col='#'+new THREE.Color(r/Tl,g/Tl,b/Tl).getHexString();L.a=Math.min(.95,a/Tl)}
+  const C=caTot(v);if(C>0){const f=caco3(v)/C;if(f>.02){L.col='#f7f7f7';L.a=.35+.6*Math.min(1,f);L.txt.push(f>.5?'қатты лайланды (ақ CaCO₃ тұнбасы)':f>.15?'лайланды (CaCO₃)':'сәл лайланды')}else if(v.co2>C*1.5)L.txt.push('тұнба еріп, ерітінді мөлдірленді (Ca(HCO₃)₂)');else L.txt.push('мөлдір')}
+  if(has(v,'php')){if(netBase(v)>0){L.col='#ef5fa7';L.a=.8;L.txt.push('қызғылт (сілтілі орта)')}else L.txt.push('түссізденді')}
+  if(has(v,'mb')){const f=Math.max(0,1-v.sdh);const base=new THREE.Color(v.solid?'#e7d2c8':'#e9eef5');const c=new THREE.Color('#1f4fd1').lerp(base,1-f);L.col='#'+c.getHexString();L.a=.55+.4*f;L.txt.push(f>.7?'көк (метилен көгі тотыққан)':f>.15?'көгілдір, түссізденуде':'түссізденді (лейкоформа)')}
+  if(ml(v,'vas')>0)L.txt.push('бетінде вазелин майы қабаты');
+  if(v.foam>.05)L.txt.push(v.catR>=.9?'өте қарқынды көпіршіктенуде':v.catR>=.3?'орташа көпіршіктенуде':'әлсіз көпіршіктер');
+  else if(has(v,'h2o2')&&v.solid&&SOLID[v.solid.t].cat===0)L.txt.push('көпіршік жоқ');
+  if(!L.txt.length)L.txt.push('мөлдір ерітінді');return L}
+
+/* ================= results ================= */
+const RES={};
+const toastEl=$('#toast');let toastTO;
+function toast(msg,kind=''){toastEl.textContent=msg;toastEl.className='show '+kind;clearTimeout(toastTO);toastTO=setTimeout(()=>toastEl.className=kind,kind==='warn'?3400:4200)}
+const logEl=$('#logl');
+function log(msg){const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=fmtMin(G);li.append(tm,msg);logEl.querySelector('.empty')?.remove();logEl.prepend(li)}
+function rec(key,obs,extra){if(RES[key])return;RES[key]={obs,...extra};log(obs);toast('Нәтиже кестеге жазылды: '+obs,'ok');renderRes();renderEx()}
+const SDH_ROWS={s1:'1: фарш + сукцинат + МК',s2:'2: фарш + су + МК',s3:'3: қайнатылған фарш + сукцинат + МК',s4:'4: фарш + сукцинат + малонат + МК'};
+function checkResults(t){const v=vOf(t);
+  const k=v.tags.sk||sdhKind(v);if(k&&!v.tags.sk&&ml(v,'vas')>0)v.tags.sk=k;
+  if(v.tags.sk){const kk=v.tags.sk;
+    if(v.dec!=null)rec('sdh_'+kk,`${SDH_ROWS[kk]}: ${fmtMin(v.dec)} ішінде түссізденді${kk==='s2'&&!v.solid.w3?' (фарш жуылмаған — эндогенді субстраттар бар)':''}.`,{t:v.dec});
+    else if(v.sT>=60&&(kk==='s2'||kk==='s3'))rec('sdh_'+kk,`${SDH_ROWS[kk]}: 60 мин ішінде ${kk==='s3'?'түссізденбеді — фермент денатурацияланған':'түссізденбеді немесе өте баяу — сукцинат жоқ'}.`,{t:null});
+    else if(v.sT>=60&&kk==='s4')rec('sdh_'+kk,`${SDH_ROWS[kk]}: 60 мин ішінде толық түссізденбеді — малонат ферментті тежеді.`,{t:null});}}
+
+/* ================= simulation ================= */
+function vesselLoc(t){const s=t.userData.slot;return s?s.z:'table'}
+function simVessel(t,dt){const v=vOf(t),loc=vesselLoc(t);const tgt=loc==='bath'?(BATH.on?37:BATH.T):20;const rate=loc==='bath'?15:5;
+  if(v.T<tgt)v.T=Math.min(tgt,v.T+rate*dt);else v.T=Math.max(tgt,v.T-rate*dt);
+  if(v.T>=34)v.m37+=dt;
+  // SDH
+  const s=v.solid;if(s&&s.t.startsWith('mince')&&has(v,'mb')&&v.dec==null){const sealed=ml(v,'vas')>=.5;const kT=v.T>=30?1:v.T>=15?.2:0;
+    if(sealed&&v.T>=30)v.sT+=dt;
+    let r=0;if(s.t==='mince'&&sealed){if(ml(v,'succ')>0)r=ml(v,'malon')>0?1/30:1/12;else r=s.w3?1/75:1/22}
+    if(!sealed&&s.t==='mince'&&ml(v,'succ')>0)r=0;
+    v.sdh=Math.min(1,v.sdh+r*kT*dt);if(v.sdh>=1&&v.dec==null){v.dec=v.sT;log(`${t.userData.name}: метилен көгі ${fmtMin(v.dec)} ішінде түссізденді.`)}}
+  // catalase foam
+  if(v.catR>0){const age=G-v.catT;const target=age<4?v.catR*.55*(1-age/5):0;v.foam+=(target-v.foam)*Math.min(1,dt*3)}else v.foam=Math.max(0,v.foam-dt)}
+
+/* ================= animation core ================= */
+const tweens=[];
+function tween(dur,fn){if(window.__fast){fn(1);return Promise.resolve()}return new Promise(res=>tweens.push({t:0,dur,fn,res}))}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;const wait=s=>tween(s,()=>{});
+function save(o){return {parent:o.parent,pos:o.position.clone(),rz:o.rotation.z,rx:o.rotation.x}}
+async function moveTo(o,p,dur=.3){const a=o.position.clone();await tween(dur,k=>o.position.lerpVectors(a,p,k))}
+function free(o){if(o.parent!==scene)scene.attach(o)}
+async function restore(o,st){if(!st)return;const w=st.parent===scene?st.pos.clone():st.parent.localToWorld(st.pos.clone());free(o);
+  const a=o.position.clone(),mid=V((a.x+w.x)/2,Math.max(a.y,w.y)+.4,(a.z+w.z)/2);await moveTo(o,mid,.18);await moveTo(o,w,.22);o.rotation.z=st.rz;o.rotation.x=st.rx;
+  if(st.parent!==scene){st.parent.attach(o);o.position.copy(st.pos)}o.userData.ret=null}
+async function pourAnim(a,t,{color='#ffffff',mode='stream',n=1,ang,target}={}){const st=a.userData.ret||save(a);free(a);
+  const tp=target?target.clone():wp(t).add(V(0,t.userData.h,0));const ah=a.userData.h*.85;ang=ang??(mode==='stream'?1.15:.75);
+  const side=tp.x>=a.position.x?-1:1;const reach=ah*Math.sin(ang)*.95;const p=V(tp.x+side*reach,tp.y+.14,tp.z);
+  await moveTo(a,V(a.position.x,Math.max(a.position.y,p.y)+.3,a.position.z),.16);await moveTo(a,p,.3);await tween(.25,k=>a.rotation.z=side*ang*k);
+  const mouth=a.localToWorld(V(0,ah,0));const ty=tp.y-.05;
+  if(mode==='stream'){stream.material.color.set(color);stream.position.copy(mouth);stream.scale.y=Math.max(.05,mouth.y-ty);stream.visible=true;await wait(.6);stream.visible=false}
+  else{dropM.material.color.set(color);const N=Math.min(n,4);for(let i=0;i<N;i++){dropM.visible=true;await tween(.22,k=>dropM.position.set(mouth.x,mouth.y-(mouth.y-ty)*k,mouth.z));dropM.visible=false;await wait(.05)}}
+  await tween(.22,k=>a.rotation.z=side*ang*(1-k));await restore(a,st)}
+async function dropFrom(a,tp,color,n){const st=a.userData.ret||save(a);free(a);await moveTo(a,V(a.position.x,tp.y+.9,a.position.z),.15);await moveTo(a,V(tp.x,tp.y+.25,tp.z),.3);
+  dropM.material.color.set(color);const N=Math.min(n,4);for(let i=0;i<N;i++){dropM.visible=true;await tween(.2,k=>dropM.position.set(tp.x,tp.y+.25-.27*k,tp.z));dropM.visible=false;await wait(.05)}await restore(a,st)}
+async function dipAnim(a,t,depth=.4,hold=.25){const st=a.userData.ret||save(a);free(a);const tp=wp(t);const y=tp.y+t.userData.h+.12;
+  await moveTo(a,V(a.position.x,Math.max(a.position.y,y)+.3,a.position.z),.15);await moveTo(a,V(tp.x,y,tp.z),.28);await moveTo(a,V(tp.x,y-depth,tp.z),.22);await wait(hold);await moveTo(a,V(tp.x,y+.1,tp.z),.2);await restore(a,st)}
+function setLoad(p,load){p.userData.load=load;const pp=p.userData.p;if(!load){pp.l.visible=false;return}const T=tot(load.v);pp.l.visible=T>0;pp.l.scale.y=Math.max(.001,pp.len*Math.min(1,T/p.userData.cap));pp.lm.color.set(look(load.v).col)}
+async function shakeAnim(o){const st=save(o);free(o);const b=o.position.clone();await tween(.7,k=>{o.rotation.z=Math.sin(k*30)*.25*(1-k);o.position.y=b.y+Math.abs(Math.sin(k*30))*.05});o.rotation.z=st.rz;o.position.y=b.y;if(st.parent!==scene){st.parent.attach(o);o.position.copy(st.pos)}}
+async function bubbles(t,dur){const B=t.userData.parts.bub;const v=vOf(t);const H=Math.min(1.02,tot(v)*.075);B.visible=H>.02;B.scale.y=Math.max(.02,H);B.position.y=.12;await tween(dur,k=>{B.children.forEach(s=>{s.position.y=(s.userData.ph+k*3)%1})});B.visible=false}
+
+/* ================= picker ================= */
+const pkEl=$('#pk');let pkRes=null;
+function choose(title,desc,opts){if(window.__autoPick!=null){const ap=window.__autoPick;const o=opts.find(o=>o.v===ap)||opts[0];return Promise.resolve(o.v)}return new Promise(res=>{$('#pkT').textContent=title;$('#pkD').textContent=desc;$('#pkO').innerHTML=opts.map((o,i)=>`<button data-i="${i}">${o.l}</button>`).join('');pkEl.hidden=false;pkRes=res;
+  $$('#pkO button').forEach(b=>b.onclick=()=>{pkEl.hidden=true;pkRes=null;res(opts[+b.dataset.i].v)});setTimeout(()=>$('#pkO button')?.focus(),30)})}
+$('#pkC').onclick=()=>{pkEl.hidden=true;if(pkRes){const r=pkRes;pkRes=null;r(null)}};
+
+/* ================= vessel helpers ================= */
+const isTube=o=>o.userData.kind==='tube';const vOf=o=>o.userData.v;
+function addTo(t,c){const v=vOf(t);for(const k in c)add(v,k,c[k]);if(c.h2o2&&v.solid&&v.catT<0)startCat(t);afterChange(t)}
+function afterChange(t){setTubeLook(t);checkResults(t);refreshInfo()}
+function vessTargetPoint(t){return wp(t).add(V(0,1.2,0))}
+const capacityLeft=t=>13-tot(vOf(t));
+
+/* ================= rules ================= */
+const OK=run=>({ok:true,run}),NO=msg=>({ok:false,msg});
+function rule(s,t){const sk=s.userData.kind,T2=t.userData.kind;
+  if(sk==='bottle'){const sub=s.userData.sub;
+    if(T2==='tube'){if(s.userData.btype==='ml')return NO('Мл өлшеп құю үшін пипетка керек: пипетканы құтыға апарыңыз. Аз мөлшерді тамызғышпен алуға болады.');
+      return OK(async()=>{const n=await choose(SUB[sub].n,'Неше тамшы тамызасыз?',[1,2,3,5,10].map(x=>({l:x+' там.',v:x})));if(!n)return restore(s,s.userData.ret);
+        await pourAnim(s,t,{color:SUB[sub].c,mode:'drop',n,target:vessTargetPoint(t)});addTo(t,{[sub]:n*DROP});log(`${t.userData.name}ға ${n} тамшы ${SUB[sub].n} қосылды.`)})}
+    if(T2==='bottle')return NO('Құтылар бір-біріне құйылмайды.');return null}
+  if(sk==='pipette'||sk==='dropper'){const load=s.userData.load;
+    const src=T2==='bottle'?{sub:t.userData.sub}:T2==='tube'&&tot(vOf(t))>0?{tube:t}:null;
+    if(!load&&src)return OK(async()=>{let vol;const avail=src.tube?tot(vOf(src.tube)):99;
+        if(sk==='dropper')vol=Math.min(1,avail);else{const opts=(s.userData.cap===1?[.5,1]:[1,2,5]).filter(x=>x<=avail+1e-6);if(!opts.length)opts.push(Math.round(avail*100)/100);
+          vol=await choose(s.userData.name,'Қанша мл аласыз?',opts.map(x=>({l:fmt(x,x<1?1:0)+' мл',v:x})));if(!vol)return restore(s,s.userData.ret)}
+        await dipAnim(s,t,src.tube?.5:.55);const v=mkV();if(src.sub)v.c[src.sub]=vol;else{v.c=portion(vOf(src.tube),vol);setTubeLook(src.tube)}
+        setLoad(s,{v,from:src.sub?SUB[src.sub].n:src.tube.userData.name});toast(`${s.userData.name}: ${fmt(vol,vol<1?1:0)} мл алынды (${src.sub?SUB[src.sub].n:src.tube.userData.name}). Енді ыдысқа апарыңыз.`,'ok')});
+    if(!load&&T2==='tube')return NO('Пробирка бос.');
+    if(load&&T2==='tube')return OK(async()=>{let n=null;if(sk==='dropper'){const T=tot(load.v);const opts=[1,2,3,5,10].filter(x=>x*DROP<=T+1e-6).map(x=>({l:x+' там.',v:x}));opts.push({l:'Барлығын',v:'all'});n=await choose('Тамызғыш','Неше тамшы тамызасыз?',opts);if(!n)return restore(s,s.userData.ret)}
+        const dv=load.v;const amt=n==='all'||n==null?tot(dv):n*DROP;if(amt>capacityLeft(t)){toast('Пробиркаға сыймайды.','warn');return restore(s,s.userData.ret)}const c=portion(dv,amt);
+        if(sk==='dropper')await dropFrom(s,vessTargetPoint(t),look({...mkV(),c}).col,n==='all'?3:n);else await dipAnim(s,t,.35,.35);
+        addTo(t,c);if(tot(dv)<=1e-6)setLoad(s,null);else setLoad(s,load);
+        log(`${t.userData.name}ға ${sk==='dropper'?(n==='all'?'барлығы':n+' тамшы'):fmt(amt,amt<1?1:0)+' мл'} ${load.from} құйылды.`)});
+    if(load&&T2==='bottle')return NO(`${s.userData.name}да ерітінді бар. Алдымен оны ыдысқа құйыңыз немесе қалдық ыдысына төгіңіз.`);
+    if(T2==='waste')return OK(async()=>{await dipAnim(s,t,.3,.2);setLoad(s,null);toast(`${s.userData.name} босатылып, жуылды.`)});
+    return null}
+  if(sk==='tube'){const v=vOf(s);
+    if(T2==='waste')return OK(async()=>{await pourAnim(s,t,{color:look(v).col});clean(v);setTubeLook(s);toast(`${s.userData.name} босатылып, жуылды.`)});
+    if(T2==='tube'){if(tot(v)<=0)return NO('Пробирка бос.');if(tot(v)+tot(vOf(t))>13)return NO('Пробиркаға сыймайды.');
+      return OK(async()=>{await pourAnim(s,t,{color:look(v).col,target:vessTargetPoint(t)});const co=v.co2;const c=portion(v,tot(v));vOf(t).co2+=co;addTo(t,c);setTubeLook(s);log(`${s.userData.name}дағы ерітінді ${t.userData.name}ға құйылды.`)})}
+    if(T2==='bottle')return NO('Құтыға пробиркадан құюға болмайды.');return null}
+  if(sk==='sdish'){const k=s.userData.solid;
+    if(T2==='cold'){if(k!=='mince')return NO('Суық сумен тек фарш жуылады.');if(s.userData.washed>=3)return NO('Фарш 3 рет жуылған.');
+      return OK(async()=>{await dipAnim(s,t,.25,.4);s.userData.washed++;log(`Фарш суық сумен ${s.userData.washed}-рет жуылды.`);toast(s.userData.washed>=3?'Фарш 3 рет жуылды: эндогенді субстраттардан тазартылды.':`Фарш ${s.userData.washed}-рет жуылды. Барлығы 3 рет керек.`,s.userData.washed>=3?'ok':'')})}
+    if(T2==='tube'){const v=vOf(t);if(v.solid)return NO('Пробиркада қатты үлгі бар.');
+      return OK(async()=>{await dipAnim(s,t,.3,.2);v.solid={t:k,w3:k==='mince'&&s.userData.washed>=3};afterChange(t);toast(`${t.userData.name}ға ${SOLID[k].n} (≈1 г) салынды.`+(k==='mince'&&s.userData.washed<3?' Ескерту: фарш жуылмаған.':''),k==='mince'&&s.userData.washed<3?'warn':'');
+        if(has(v,'h2o2'))startCat(t)})}
+    return null}
+  if(sk==='straw'&&T2==='tube'){const v=vOf(t);if(tot(v)<=0)return NO('Пробирка бос. Алдымен әк суын немесе NaOH ерітіндісін құйыңыз.');return OK(()=>blowInto(s,t))}
+  if(sk==='bulb'){if(T2==='tube'){const v=vOf(t);if(tot(v)<=0)return NO('Пробирка бос.');return OK(()=>squeezeInto(s,t))}
+    if(T2==='flask')return OK(async()=>{await dipAnim(s,t,.3,.4);openFlask(t);s.userData.air=t.userData.id;toast(`Алмұртқа ${t.userData.id==='fl1'?'1':'2'}-колбадағы ауа алынды. Енді оны әк суы бар пробиркаға апарыңыз.`,'ok')});return null}
+  if(sk==='candle'&&T2==='flask'){if(!candle.userData.lit)return NO('Шырақ жанбай тұр. Оны түртіп, «Тұтату» батырмасын басыңыз.');return OK(()=>candleInto(t))}
+  if(sk==='splint'&&T2==='tube'){const st=splint.userData.st;if(st!=='smolder')return NO(st==='lit'?'Шырпыны алдымен үрлеп сөндіріп, бықсытыңыз.':'Шырпыны түртіп тұтатыңыз, содан кейін үрлеп сөндіріп бықсытыңыз.');return OK(()=>splintInto(t))}
+  if(sk==='rod'&&T2==='tube'){if(tot(vOf(t))<=0)return NO('Пробирка бос.');return OK(async()=>{await dipAnim(s,t,.5,.4);toast(`${t.userData.name} араластырылды.`)})}
+  return null}
+function resolve(s,t){let r=rule(s,t);if(r)return r;r=rule(t,s);if(r&&r.ok){const run=r.run;return {ok:true,run:async()=>{await restore(s,s.userData.ret);t.userData.ret=save(t);await run()}}}return r}
+
+/* ================= special actions ================= */
+const ABS_EX=.012,ABS_ROOM=.00012;
+async function strawPos(s,t){const st=s.userData.ret||save(s);free(s);const tp=wp(t);await moveTo(s,V(s.position.x,2.2,s.position.z),.15);await moveTo(s,V(tp.x,2.0,tp.z),.25);await moveTo(s,V(tp.x+.02,.35,tp.z),.25);return st}
+async function blowInto(s,t){const v=vOf(t);const pink=has(v,'php')&&netBase(v)>0&&P(v,'base')<.05;
+  const opts=pink?[{l:'Түссізденгенше үрлеу (уақытты өлшеу)',v:'time'},{l:'10 рет дем шығару',v:10}]:[{l:'10 рет дем шығару',v:10},{l:'Тағы 20 рет',v:20}];
+  const n=await choose('Шыны түтікше арқылы дем шығару','Ерітіндіні ішке тартпаңыз!',opts);if(n==null)return restore(s,s.userData.ret);
+  const st=await strawPos(s,t);
+  if(n==='time'){const need=netBase(v);const rate=exerted()?.00062:.00031;const sec=need/rate+2;SW.on=false;SW.txt=null;const real=Math.min(3,1+sec/30);
+    await Promise.all([bubbles(t,real),tween(real,k=>{SW.txt=`${Math.floor(k*sec/60)}:${String(Math.round(k*sec)%60).padStart(2,'0')}`;swDraw();v.co2=v.co2+0})]);
+    v.co2+=need+1e-5;const ex=exerted();const key=ex?'a_load':'a_rest';
+    if(RES['a_rest']&&!ex&&RES[key]){toast('Тыныштықтағы уақыт бұрын жазылған. Енді орындықты түртіп, жүктемеден кейін жаңа ерітіндімен қайталаңыз.')}
+    rec(key,`NaOH + фенолфталеин: ${ex?'20 рет отырып-тұрудан кейін':'тыныштықта'} ${Math.round(sec)} с-та түссізденді.`,{s:Math.round(sec)});
+    if(ex&&RES.a_rest&&!RES.a_load)0;SW.txt=null;swDraw()}
+  else{await bubbles(t,1.4);v.co2+=n*ABS_EX;log(`${t.userData.name}ға шыны түтікше арқылы ${n} рет дем шығарылды.`)}
+  afterChange(t);const C=caTot(v);
+  if(C>0&&n!=='time'){const f=caco3(v)/C;if(f>.4)rec('a_ex','1-пробирка (дем шығарылған ауа): әк суы қатты лайланды — CaCO₃ тұнбасы (CO₂ ~4 %).');
+    if(v.co2>C*1.8)rec('a_dis','Үрлеуді жалғастырғанда тұнба еріді: Ca(HCO₃)₂ гидрокарбонаты түзілді.')}
+  await restore(s,st)}
+async function squeezeInto(s,t){const v=vOf(t);const air=s.userData.air;const st=await strawPos(s,t);await tween(1.2,k=>{s.children[0].scale.set(1-.25*Math.abs(Math.sin(k*30)),1.25,1-.25*Math.abs(Math.sin(k*30)))});s.children[0].scale.set(1,1.25,1);
+  bubbles(t,.8);const per=air==='fl1'?.011:air==='fl2'?.0004:ABS_ROOM;v.co2+=10*per;afterChange(t);const C=caTot(v);const f=C>0?caco3(v)/C:0;
+  if(air==='room'){log(`${t.userData.name} арқылы резеңке алмұртпен бөлме ауасы 10 рет өткізілді.`);if(C>0&&f<.1)rec('a_room','2-пробирка (бөлме ауасы): әк суы мөлдір күйінде қалды немесе сәл ғана лайланды (CO₂ ~0,04 %).')}
+  else{log(`${air==='fl1'?'1':'2'}-колбаның ауасы ${t.userData.name}дағы ерітінді арқылы өткізілді.`);if(C>0&&air==='fl1'&&f>.3)rec('s_germ_l','1-колба ауасы әк суын лайландырды: өнген тұқымдар CO₂ бөлген.');if(C>0&&air==='fl2')rec('s_boil_l','2-колба ауасы әк суын лайландырмады: қайнатылған тұқымдар тыныс алмайды.');s.userData.air='room'}
+  await restore(s,st)}
+function openFlask(f){if(f.userData.open)return;f.userData.open=true;const st=f.userData.st;free(st);st.position.copy(wp(f).add(V(.75,.1,.3)));st.rotation.z=Math.PI/2}
+async function candleInto(f){const s=candle,st=s.userData.ret||save(s);free(s);openFlask(f);const fp=wp(f);await moveTo(s,V(s.position.x,1.2,s.position.z),.15);await moveTo(s,V(fp.x-.34,1.2,fp.z),.3);await moveTo(s,V(fp.x-.34,-.55,fp.z),.4);
+  await wait(.6);if(f.userData.germ){setCandle(false);toast('Жалын бірден сөнді: 1-колбада O₂ аз, CO₂ көп.','ok');rec('s_germ_c','1-колба (өнген тұқым): шырақ жалыны бірден сөнді — тұқымдар O₂-ні сіңіріп, CO₂ бөлген.')}
+  else{toast('Шырақ жанып тұр: 2-колбада O₂ жеткілікті.','ok');rec('s_boil_c','2-колба (қайнатылған тұқым): шырақ жанып тұрды — тыныс алу жүрмеген.')}
+  await wait(.4);await moveTo(s,V(fp.x-.34,1.2,fp.z),.3);await restore(s,st)}
+function startCat(t){const v=vOf(t);if(!['potr','potb','liver'].includes(v.solid.t))return;const R=SOLID[v.solid.t].cat??0;v.catR=R;v.catT=G;const L={1:'өте қарқынды көпіршіктену',0.45:'орташа көпіршіктену',0:'көпіршік жоқ'}[R];
+  const map={liver:'cat_l',potr:'cat_r',potb:'cat_b'};rec(map[v.solid.t],`${SOLID[v.solid.t].n[0].toUpperCase()+SOLID[v.solid.t].n.slice(1)} + 2 мл H₂O₂: ${L}${R===0?' — фермент белсенсізденген':''}.`)}
+async function splintInto(t){const s=splint,st=s.userData.ret||save(s);free(s);const tp=wp(t);await moveTo(s,V(tp.x-.5,1.6,tp.z),.3);await moveTo(s,V(tp.x-.45,1.3,tp.z),.2);await wait(.5);
+  const v=vOf(t);const o2=v.catR>=.3&&G-v.catT<4;if(o2){setSplint('lit');toast('Бықсыған шырпы тұтанды: O₂ бөлінуде!','ok');rec('cat_o2',`Бықсыған шырпы ${SOLID[v.solid.t].n} бар пробиркада тұтанды — O₂ бөлінеді.`)}
+  else toast(v.catR>=.3?'Көпіршіктену бәсеңдеді: H₂O₂ қосқаннан кейін бірден тексеріңіз.':'Шырпы тұтанбады: O₂ бөлінбейді.','warn');
+  await wait(.3);await restore(s,st)}
+
+/* ================= slots ================= */
+function releaseSlot(o){const s=o.userData.slot;if(s){const z=zones[s.z];if(z&&z.occ[s.k]===o)z.occ[s.k]=null;o.userData.slot=null;o.rotation.z=0}}
+function zoneAt(p){for(const n of ['rack0','rack1','bath']){const z=zones[n],b=z.box;if(p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3])return n}return null}
+async function putInZone(o,zn){const z=zones[zn];let best=-1,bd=1e9;const p=o.position;z.slots.forEach((s,k)=>{if(z.occ[k])return;const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<bd){bd=d;best=k}});
+  if(best<0){toast('Бос орын жоқ.','warn');return false}const s=z.slots[best];await moveTo(o,V(s.x,s.y+.3,s.z),.15);await moveTo(o,V(s.x,s.y,s.z),.15);z.occ[best]=o;o.userData.slot={z:zn,k:best};
+  if(zn==='bath')toast(BATH.on?`${o.userData.name} су моншасына қойылды (37 °C).`:'Су моншасы өшірулі. Оны түртіп қосыңыз.',BATH.on?'':'warn');return true}
+
+/* ================= picking & dragging ================= */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(V(0,1,0),0),hp=new THREE.Vector3();
+function setNDC(e){const r=el.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+function shown(o){while(o){if(!o.visible)return false;o=o.parent}return true}
+function itemOf(o){while(o&&!(o.userData&&o.userData.id))o=o.parent;return o}
+function pickAt(e){setNDC(e);const hits=ray.intersectObjects(pick,true);let first=null;
+  for(const h of hits){if(!shown(h.object)||h.object.userData.isLabel&&!labelsOn)continue;const it=itemOf(h.object);if(!it)continue;if(!first){first=it;continue}let p=it.parent;while(p){if(p===first)return it;p=p.parent}}return first}
+function planeAt(e,y=0){setNDC(e);plane.constant=-y;return ray.ray.intersectPlane(plane,hp)?hp.clone():null}
+function isRel(a,b){let p=b;while(p){if(p===a)return true;p=p.parent}p=a;while(p){if(p===b)return true;p=p.parent}return false}
+function candidates(o){const p=wp(o),L=[];for(const t of pick){if(t===o||!shown(t)||isRel(o,t))continue;const q=wp(t);const dd=Math.hypot(q.x-p.x,q.z-p.z);const th=t.userData.r+.22;if(dd<th)L.push({t,s:dd/th+t.userData.r*.05})}return L.sort((a,b)=>a.s-b.s).map(x=>x.t)}
+function bestTarget(o){const cs=candidates(o);let first=null;for(const t of cs){const r=resolve(o,t);if(r&&r.ok)return {t,r};if(!first&&r)first={t,r}}return first}
+let drag=null,busy=false,lastTap={o:null,t:0};const LIFT=.9;
+el.addEventListener('pointerdown',e=>{if(drag||e.button>0||busy)return;const o=pickAt(e);if(!o)return;controls.enabled=false;const p0=planeAt(e,LIFT),w0=wp(o);drag={o,id:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false,off:p0?V(w0.x-p0.x,0,w0.z-p0.z):V()};try{el.setPointerCapture(e.pointerId)}catch(_){}});
+el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const o=drag.o;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=true;
+    if(!o.userData.drag){drag.blocked=true;toast(`${o.userData.name} — орнында тұрады.`);return}
+    o.userData.ret=save(o);o.userData.retSlot=o.userData.slot?{...o.userData.slot}:null;releaseSlot(o);free(o);hideInfo()}
+  if(drag.blocked)return;const p=planeAt(e,LIFT);if(!p)return;const r=o.userData.r;
+  o.position.set(THREE.MathUtils.clamp(p.x+drag.off.x,-10+r*.4,10-r*.4),LIFT,THREE.MathUtils.clamp(p.z+drag.off.z,-5.1+r*.4,5.1-r*.4));
+  const bt=bestTarget(o);showRing(tRing,bt&&bt.t,bt&&bt.r&&bt.r.ok?0x2ecc71:0xff5d5d)});
+async function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const dr=drag;drag=null;controls.enabled=true;tRing.visible=false;
+  if(!dr.moved){const now=performance.now();if(lastTap.o===dr.o&&now-lastTap.t<380){lastTap.o=null;zoomTo(dr.o)}else{lastTap={o:dr.o,t:now};showInfo(dr.o)}return}
+  if(dr.blocked)return;const o=dr.o;const bt=bestTarget(o);busy=true;
+  try{if(bt&&bt.r&&bt.r.ok)await bt.r.run();
+    else if(bt){toast(bt.r&&bt.r.msg||'Бұл екі затты бірге қолдану нұсқаулықта қарастырылмаған.','warn');await restore(o,o.userData.ret);restoreSlot(o)}
+    else{const zn=isTube(o)?zoneAt(o.position):null;if(zn){if(!await putInZone(o,zn))await moveTo(o,V(o.position.x,o.userData.restY,o.position.z),.15)}else await moveTo(o,V(o.position.x,o.userData.restY,o.position.z),.15);o.userData.ret=null}}
+  catch(err){console.error(err)}
+  if(isTube(o)&&o.userData.retSlot&&o.parent===scene&&!o.userData.slot){const s=o.userData.retSlot,z=zones[s.z];if(z&&z.occ[s.k]==null&&o.position.distanceTo(z.slots[s.k])<.05){z.occ[s.k]=o;o.userData.slot=s}}
+  o.userData.retSlot=null;busy=false;refreshInfo();renderEx()}
+function restoreSlot(o){const s=o.userData.retSlot;if(s){const z=zones[s.z];if(z.occ[s.k]==null){z.occ[s.k]=o;o.userData.slot=s}}}
+el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
+
+/* ================= controls & camera ================= */
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=1.4;controls.minDistance=1.2;controls.maxDistance=60;controls.target.set(0,0,0);
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+const CAMS={all:{t:V(0,0,-.4),p:V(0,10.5,11.2),k:2.0},reag:{t:V(-4,.6,-3.6),p:V(-4,5.6,2.2),k:1.15},work:{t:V(0,.4,1.0),p:V(0,7,8.8),k:1.35}};
+function camGoal(n){const C=CAMS[n],f=Math.max(1,C.k/camera.aspect);return {t:C.t.clone(),p:C.t.clone().add(C.p.clone().sub(C.t).multiplyScalar(f))}}
+async function camTo(g,dur=.8){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,g.p,k);controls.target.lerpVectors(t0,g.t,k)})}
+const camGo=n=>camTo(camGoal(n));
+function zoomTo(o){const c=wp(o).add(V(0,o.userData.h*.5,0));const dir=camera.position.clone().sub(controls.target).normalize();const d=Math.max(1.6,o.userData.r*4+o.userData.h*1.6)*Math.max(1,.9/camera.aspect);camTo({t:c,p:c.clone().add(dir.multiplyScalar(d))},.6)}
+$$('[data-cam]').forEach(b=>b.onclick=()=>camGo(b.dataset.cam));
+$('#lblBtn').onclick=e=>{labelsOn=!labelsOn;labels.forEach(s=>s.visible=labelsOn);e.currentTarget.classList.toggle('on',labelsOn);e.currentTarget.setAttribute('aria-pressed',labelsOn)};
+$('#spdBtn').onclick=e=>{speed=speed===1?5:1;e.currentTarget.textContent='×'+speed;e.currentTarget.classList.toggle('on',speed>1);toast(speed>1?'Уақыт 5 есе жылдамдатылды: 1 секунд = 5 минут.':'Қалыпты жылдамдық: 1 секунд = 1 минут.')};
+let resetArm=0;$('#resetBtn').onclick=()=>{if(Date.now()-resetArm<3000){location.reload();return}resetArm=Date.now();toast('Барлығы басынан басталады. Растау үшін тағы бір рет басыңыз.','warn')};
+
+/* ================= info card ================= */
+const infoEl=$('#info');let infoO=null;
+function contentsText(v){const T=tot(v);if(T<=0&&!v.solid)return '<b>Бос</b>';const parts=Object.keys(v.c).filter(k=>v.c[k]>.004).sort((a,b)=>v.c[b]-v.c[a]).map(k=>`${SUB[k].n} — ${v.c[k]<.25?Math.max(1,Math.round(v.c[k]/DROP))+' там.':fmt(v.c[k],v.c[k]<1?2:1)+' мл'}`);
+  if(v.solid)parts.push(SOLID[v.solid.t].n+' (≈1 г)'+(v.solid.t==='mince'?(v.solid.w3?', жуылған':', жуылмаған'):''));
+  const L=look(v);return `<b>Құрамы:</b> ${parts.join('; ')||'—'}<br><b>Байқалады:</b> ${L.txt.join(', ')}<br><b>Температура:</b> ${Math.round(v.T)} °C${v.m37>=1?` · 37 °C-та ${Math.round(v.m37)} мин`:''}`}
+function showInfo(o){infoO=o;infoEl.hidden=false;refreshInfo(true);showRing(hA,o,0xb57bff);clearTimeout(showInfo.t);showInfo.t=setTimeout(()=>hA.visible=false,1600)}
+function hideInfo(){infoEl.hidden=true;infoO=null}
+infoEl.querySelector('.x').onclick=hideInfo;
+function refreshInfo(full){const o=infoO;if(!o||infoEl.hidden)return;const k=o.userData.kind;infoEl.querySelector('h3').textContent=o.userData.name;infoEl.querySelector('.d').textContent=o.userData.info;
+  const st=infoEl.querySelector('.st');let html='';
+  if(k==='tube')html=contentsText(vOf(o));else if(k==='pipette'||k==='dropper')html=o.userData.load?contentsText(o.userData.load.v):'<b>Бос</b>';
+  else if(k==='bath')html=`${BATH.on?'<b>Қосулы</b>':'Өшірулі'} · ${Math.round(BATH.T)} °C`;else if(k==='candle')html=candle.userData.lit?'<b>Жанып тұр</b>':'Сөніп тұр';
+  else if(k==='splint')html={off:'Сөніп тұр',lit:'<b>Жанып тұр</b>',smolder:'<b>Бықсып тұр</b>'}[splint.userData.st];
+  else if(k==='flask')html=o.userData.open?'Тығыны ашылған':'Тығындалған';else if(k==='sdish'&&o.userData.solid==='mince')html=`Жуылды: ${o.userData.washed} / 3`;
+  else if(k==='bulb')html=bulb.userData.air==='room'?'Бөлме ауасы':`${bulb.userData.air==='fl1'?'1':'2'}-колбаның ауасы алынған`;
+  else if(k==='stool')html=exerted()?'<b>Жүктемеден кейінгі кезең</b> (5 мин)':'Тыныштық күйі';
+  st.hidden=!html;if(st.innerHTML!==html)st.innerHTML=html;
+  if(!full)return;const acts=[];
+  if(k==='tube')acts.push(['Шайқау',()=>{shakeAnim(o);toast(`${o.userData.name} шайқалды.`)}]);
+  if(k==='bath')acts.push([BATH.on?'Өшіру':'Қосу (37 °C)',()=>{BATH.on=!BATH.on;bathDraw();log(BATH.on?'Су моншасы қосылды (37 °C).':'Су моншасы өшірілді.');refreshInfo(true)}]);
+  if(k==='sw'){acts.push([SW.on?'Тоқтату':'Бастау',()=>{SW.on=!SW.on;SW.txt=null;swDraw();refreshInfo(true)}]);acts.push(['Нөлдеу',()=>{SW.t=0;SW.txt=null;swDraw()}])}
+  if(k==='candle')acts.push([candle.userData.lit?'Сөндіру':'Тұтату',()=>{setCandle(!candle.userData.lit);refreshInfo(true)}]);
+  if(k==='splint'){const s=splint.userData.st;if(s!=='lit')acts.push(['Тұтату',()=>{setSplint('lit');refreshInfo(true)}]);if(s==='lit')acts.push(['Үрлеп сөндіру (бықсыту)',()=>{setSplint('smolder');toast('Шырпы бықсып тұр. Енді оны пробирка аузына апарыңыз.');refreshInfo(true)}]);if(s!=='off')acts.push(['Толық сөндіру',()=>{setSplint('off');refreshInfo(true)}])}
+  if(k==='stool')acts.push(['20 рет отырып-тұру',async()=>{const b=infoEl.querySelector('.acts button');if(b)b.disabled=true;await tween(1.5,kk=>{stool.position.y=Math.abs(Math.sin(kk*Math.PI*10))*.15});stool.position.y=0;LOAD.t=G;log('20 рет отырып-тұру орындалды (жүктеме).');toast('Жүктеме орындалды. Келесі 5 минутта жаңа ерітіндімен дем шығарыңыз.','ok');refreshInfo(true)}]);
+  acts.push(['Жақындату',()=>zoomTo(o)]);
+  const ac=infoEl.querySelector('.acts');ac.innerHTML='';acts.forEach(([l,f],i)=>{const b=document.createElement('button');b.className='pbtn'+(i===0&&acts.length>1?' pri':'');b.textContent=l;b.onclick=f;ac.append(b)})}
+
+/* ================= calculations (experiment 2) ================= */
+const num=id=>{const v=parseFloat(String($('#'+id).value).replace(',','.'));return isFinite(v)?v:null};
+const NORM={rr:[16,18],st:[40,60],ge:[20,40]};
+function ev(v,[a,b]){return v==null?'—':v<a?'<span class="bad">қалыптыдан төмен</span>':v>b?'<span class="bad">қалыптыдан жоғары</span>':'<span class="ok">қалыпты</span>'}
+const CALC={};
+function calcF(){const rr0=num('f_rr0'),rr1=num('f_rr1'),st=num('f_st'),ge=num('f_ge'),vc=num('f_vc'),sex=$('#f_sex').value;const vcN=sex==='m'?[3.5,4.8]:[3.0,3.5];
+  CALC.f={rr0,rr1,st,ge,vc,sex,vcN};const h=[];if(rr0!=null)h.push(`Тыныс жиілігі (тыныштық): <b>${rr0}</b> рет/мин — ${ev(rr0,NORM.rr)}`);if(rr1!=null)h.push(`Жүктемеден кейін: <b>${rr1}</b> рет/мин${rr0!=null?` (${rr1>rr0?'+':''}${rr1-rr0} рет/мин)`:''}`);
+  if(st!=null)h.push(`Штанге: <b>${fmt(st,0)}</b> с — ${ev(st,NORM.st)}`);if(ge!=null)h.push(`Генчи: <b>${fmt(ge,0)}</b> с — ${ev(ge,NORM.ge)}`);if(vc!=null)h.push(`ӨТС: <b>${fmt(vc,1)}</b> л — ${ev(vc,vcN)}`);
+  $('#fRes').innerHTML=h.length?h.join('<br>'):'Мәндерді енгізіңіз.';CALC.fDone=rr0!=null&&rr1!=null&&st!=null&&ge!=null;calcB();renderRes();renderEx()}
+function calcB(){const m=num('b_m'),h=num('b_h'),a=num('b_a'),pal=+$('#b_pal').value,sex=$('#f_sex').value;
+  if(m==null||h==null||a==null){$('#bRes').textContent='Жынысты (жоғарыда), массаны, бойды және жасты енгізіңіз.';CALC.b=null;return}
+  const mf=10*m+6.25*h-5*a+(sex==='m'?5:-161),hb=sex==='m'?66.5+13.75*m+5.003*h-6.755*a:655.1+9.563*m+1.850*h-4.676*a;const day=mf*pal;
+  CALC.b={mf,hb,pal,day};$('#bRes').innerHTML=`Миффлин–Сан-Жеор: НА = <b>${Math.round(mf)}</b> ккал/тәул<br>Харрис–Бенедикт: НА = <b>${Math.round(hb)}</b> ккал/тәул<br>Тәуліктік энергия шығыны = ${Math.round(mf)} × ${fmt(pal,pal===1.375||pal===1.725?3:2)} ≈ <b>${Math.round(day)}</b> ккал`;calcD();renderRes();renderEx()}
+const QT=[[.70,4.686],[.80,4.801],[.85,4.862],[.90,4.924],[1.00,5.047]];
+function qEq(rq){if(rq<=.7)return 4.686;if(rq>=1)return 5.047;for(let i=0;i<QT.length-1;i++){const [a,x]=QT[i],[b,y]=QT[i+1];if(rq>=a&&rq<=b)return x+(y-x)*(rq-a)/(b-a)}return 4.862}
+function calcK(){const o=num('k_o2'),c=num('k_co2');if(o==null||c==null||o<=0){$('#kRes').textContent='O₂ мен CO₂ көлемін енгізіңіз.';CALC.k=null;renderEx();return}
+  const rq=Math.round(c/o*100)/100,q=qEq(rq),pm=o/1000*q,day=pm*1440;const sub=rq>=.95?'көмірсулар':rq>=.82?'аралас қоректік заттар (көмірсу мен майлар)':rq>=.75?'нәруыздар мен майлар':'майлар';
+  CALC.k={o,c,rq,q,pm,day};$('#kRes').innerHTML=`RQ = ${fmt(c,0)} / ${fmt(o,0)} = <b>${fmt(rq,2)}</b> — басым тотығатын: ${sub}<br>O₂-нің калориялық баламасы ≈ <b>${fmt(q,3)}</b> ккал/л${QT.some(x=>Math.abs(x[0]-rq)<1e-9)?'':' (интерполяция)'}<br>Энергия шығыны = ${fmt(o/1000,3)} л × ${fmt(q,3)} = <b>${fmt(pm,3)}</b> ккал/мин; тәулігіне ≈ <b>${Math.round(day)}</b> ккал`;renderRes();renderEx()}
+const FOODS=[['Ақ нан (бидай)',7.6,0.8,49.2],['Қара нан (қара бидай)',6.6,1.2,40.0],['Күріш (құрғақ)',7.0,1.0,74.0],['Қарақұмық жармасы',12.6,3.3,62.1],['Сұлы жармасы',12.3,6.1,59.5],['Макарон (құрғақ)',10.4,1.1,69.7],['Картоп',2.0,0.4,16.3],['Сәбіз',1.3,0.1,6.9],['Ақ қырыққабат',1.8,0.1,4.7],['Қияр',0.8,0.1,2.5],['Қызанақ',1.1,0.2,3.8],['Алма',0.4,0.4,9.8],['Банан',1.5,0.2,21.8],['Сүт 3,2 %',2.9,3.2,4.7],['Айран / кефир 2,5 %',2.9,2.5,4.0],['Сүзбе 9 %',16.7,9.0,2.0],['Қатты ірімшік',26.0,26.5,3.5],['Тауық жұмыртқасы',12.7,11.5,0.7],['Сиыр еті',18.9,12.4,0],['Жылқы еті',20.2,7.0,0],['Қой еті',15.6,16.3,0],['Тауық еті',20.8,8.8,0.6],['Балық (минтай)',15.9,0.9,0],['Пісірілген шұжық',12.8,22.2,1.5],['Өсімдік майы',0,99.9,0],['Сары май',0.5,82.5,0.8],['Қант',0,0,99.8],['Бал',0.8,0,80.3],['Сүт шоколады',6.9,35.7,52.4],['Печенье',7.5,11.8,74.4]];
+let dietRows=[];
+function dietRender(){$('#diet').innerHTML=dietRows.map((r,i)=>`<div class="drow" data-i="${i}"><select aria-label="Өнім">${FOODS.map((f,j)=>`<option value="${j}"${r.f===j?' selected':''}>${f[0]}</option>`).join('')}<option value="-1"${r.f===-1?' selected':''}>Басқа өнім (қолмен)</option></select><input type="number" inputmode="decimal" placeholder="г" aria-label="Массасы, г" value="${r.g??''}"><button class="x" aria-label="Жою">×</button>${r.f===-1?`<div class="cust"><input placeholder="Атауы" value="${r.n||''}" data-k="n"><input type="number" inputmode="decimal" placeholder="Б, г/100 г" value="${r.p??''}" data-k="p"><input type="number" inputmode="decimal" placeholder="М, г/100 г" value="${r.fa??''}" data-k="fa"><input type="number" inputmode="decimal" placeholder="К, г/100 г" value="${r.c??''}" data-k="c"></div>`:''}</div>`).join('');
+  $$('#diet .drow').forEach(d=>{const i=+d.dataset.i;d.querySelector('select').onchange=e=>{dietRows[i].f=+e.target.value;dietRender();calcD()};d.querySelector('input').oninput=e=>{dietRows[i].g=parseFloat(e.target.value.replace(',','.'));calcD()};d.querySelector('.x').onclick=()=>{dietRows.splice(i,1);dietRender();calcD()};
+    d.querySelectorAll('.cust input').forEach(inp=>inp.oninput=e=>{const k=inp.dataset.k;dietRows[i][k]=k==='n'?e.target.value:parseFloat(e.target.value.replace(',','.'));calcD()})})}
+function dietComp(r){if(r.f===-1)return [r.n||'Басқа өнім',r.p||0,r.fa||0,r.c||0];return FOODS[r.f]}
+function calcD(){const rows=dietRows.filter(r=>r.g>0).map(r=>{const [n,p,f,c]=dietComp(r);const k=r.g/100;const P_=p*k,F=f*k,C=c*k;return {n,g:r.g,p:P_,f:F,c:C,e:P_*4.1+F*9.3+C*4.1}});
+  const S=rows.reduce((a,r)=>({g:a.g+r.g,p:a.p+r.p,f:a.f+r.f,c:a.c+r.c,e:a.e+r.e}),{g:0,p:0,f:0,c:0,e:0});CALC.d={rows,S};
+  if(rows.length<3){$('#dRes').textContent='Кем дегенде 3 өнім енгізіңіз.';renderRes();renderEx();return}
+  const pp=S.p*4.1/S.e*100,fp=S.f*9.3/S.e*100,cp=S.c*4.1/S.e*100;const chk=(v,a,b)=>v<a?'<span class="bad">аз</span>':v>b?'<span class="bad">көп</span>':'<span class="ok">қалыпты</span>';
+  const day=CALC.b?.day;const ratio=`${fmt(1,0)} : ${fmt(S.f/S.p,1)} : ${fmt(S.c/S.p,1)}`;
+  $('#dRes').innerHTML=`Барлығы: нәруыз <b>${fmt(S.p,0)}</b> г, май <b>${fmt(S.f,0)}</b> г, көмірсу <b>${fmt(S.c,0)}</b> г → <b>${Math.round(S.e)}</b> ккал<br>Энергия үлесі: нәруыз ${fmt(pp,0)} % (12–15 %: ${chk(pp,12,15)}), май ${fmt(fp,0)} % (25–30 %: ${chk(fp,25,30)}), көмірсу ${fmt(cp,0)} % (55–60 %: ${chk(cp,55,60)})<br>Массасы бойынша Б:М:К = ${ratio} (ұсынылатыны ≈ 1:1:4)${day?`<br>Тәуліктік шығынмен салыстыру: ${Math.round(S.e)} ккал / ${Math.round(day)} ккал = <b>${fmt(S.e/day*100,0)} %</b> — ${S.e<day*.9?'<span class="bad">энергия жетіспейді</span>':S.e>day*1.1?'<span class="bad">энергия артық</span>':'<span class="ok">сәйкес</span>'}`:'<br>Тәуліктік шығынмен салыстыру үшін ә) бөлімін толтырыңыз.'}`;renderRes();renderEx()}
+['f_rr0','f_rr1','f_st','f_ge','f_vc'].forEach(id=>$('#'+id).addEventListener('input',calcF));$('#f_sex').addEventListener('change',calcF);
+['b_m','b_h','b_a'].forEach(id=>$('#'+id).addEventListener('input',calcB));$('#b_pal').addEventListener('change',calcB);
+['k_o2','k_co2'].forEach(id=>$('#'+id).addEventListener('input',calcK));
+$('#bEx').onclick=()=>{$('#f_sex').value='f';$('#b_m').value=58;$('#b_h').value=165;$('#b_a').value=20;$('#b_pal').value='1.55';calcF();calcB()};
+$('#kEx').onclick=()=>{$('#k_o2').value=300;$('#k_co2').value=270;calcK()};
+$('#dAdd').onclick=()=>{dietRows.push({f:0,g:null});dietRender()};
+dietRows=[{f:0,g:null},{f:13,g:null},{f:18,g:null}];dietRender();
+// timers
+let rrT=null;$('#rrBtn').onclick=()=>{if(rrT){clearInterval(rrT);rrT=null;$('#rrBtn').textContent='1 минуттық таймер';$('#rrT').textContent='01:00';return}let s=60;$('#rrBtn').textContent='Тоқтату';rrT=setInterval(()=>{s--;$('#rrT').textContent=`00:${String(s).padStart(2,'0')}`;if(s<=0){clearInterval(rrT);rrT=null;$('#rrBtn').textContent='1 минуттық таймер';$('#rrT').textContent='Уақыт бітті';toast('1 минут өтті. Тыныс санын енгізіңіз.','ok')}},1000)};
+let hb=null,hbV=0;$('#hbBtn').onclick=()=>{if(hb){clearInterval(hb.i);hbV=(performance.now()-hb.t)/1000;hb=null;$('#hbBtn').textContent='Тынысты ұстау секундомері';$('#hbT').textContent=fmt(hbV,1)+' с';$('#toSt').disabled=$('#toGe').disabled=false;return}
+  hb={t:performance.now()};$('#hbBtn').textContent='Тоқтату (дем алдым)';$('#toSt').disabled=$('#toGe').disabled=true;hb.i=setInterval(()=>$('#hbT').textContent=fmt((performance.now()-hb.t)/1000,1)+' с',100)};
+$('#toSt').onclick=()=>{$('#f_st').value=Math.round(hbV);calcF()};$('#toGe').onclick=()=>{$('#f_ge').value=Math.round(hbV);calcF()};
+
+/* ================= experiments list & results ================= */
+const EXS=[
+ {g:'1-тәжірибе. Тыныс алу үдерісін зерттеу',t:'а) Дем шығарылған ауадағы CO₂',s:'әк суы: дем шығарылған ауа мен бөлме ауасы',done:()=>RES.a_ex&&RES.a_room,h:'Екі пробиркаға 5 мл-ден әк суын құйыңыз (5 мл пипетка). 1-пробиркаға шыны түтікшені апарып 10 рет дем шығарыңыз, 2-пробиркаға резеңке алмұртты апарып бөлме ауасын өткізіңіз. Содан кейін 1-пробиркаға үрлеуді жалғастырыңыз.'},
+ {t:'а) NaOH + фенолфталеин: тыныштық пен жүктеме',s:'түссіздену уақыты',done:()=>RES.a_rest&&RES.a_load,h:'Пробиркаға 5 мл 0,01 % NaOH + 1 тамшы фенолфталеин. Шыны түтікшені апарып, «Түссізденгенше үрлеу» таңдаңыз. Содан кейін орындықты түртіп, 20 рет отырып-тұрыңыз да, жаңа ерітіндімен қайталаңыз.'},
+ {t:'ә) Өніп келе жатқан тұқымдардың тыныс алуы',s:'шырақ пен әк суы',done:()=>RES.s_germ_c&&RES.s_boil_c&&RES.s_germ_l,h:'Шырақты түртіп тұтатыңыз да, әр колбаға апарыңыз. Содан кейін резеңке алмұртты 1-колбаға апарып ауасын алыңыз да, әк суы бар пробиркаға апарыңыз.'},
+ {t:'б) Сукцинатдегидрогеназа (Тунберг әдісі)',s:'4 пробирка, түссіздену уақыты',done:()=>['s1','s2','s3','s4'].every(k=>RES['sdh_'+k]),h:'Фарш табақшасын суық су стаканына 3 рет апарып жуыңыз. Төрт пробиркаға: 1) фарш + 1 мл сукцинат; 2) фарш + 1 мл су; 3) қайнатылған фарш + 1 мл сукцинат; 4) фарш + 1 мл сукцинат + 1 мл малонат. Әрқайсысына 2 тамшы метилен көгі мен 1 мл вазелин майы. Су моншасын қосып, 37 °C-қа қойыңыз.'},
+ {t:'в) Каталазаның белсенділігі',s:'шикі және қайнатылған картоп, бауыр; шырпы сынамасы',done:()=>RES.cat_r&&RES.cat_b&&RES.cat_l&&RES.cat_o2,h:'Үш пробиркаға шикі картоп, қайнатылған картоп және бауыр кесегін салып, әрқайсысына 2 мл 3 % H₂O₂ құйыңыз. Шырпыны тұтатып, үрлеп бықсытыңыз да, бірден көпіршіктенген пробирканың аузына апарыңыз.'},
+ {g:'2-тәжірибе. Функционалдық сынамалар және энергия алмасуы («Есептеулер» бөлімі)',t:'а) Функционалдық сынамалар',s:'тыныс жиілігі, Штанге, Генчи',done:()=>CALC.fDone,h:'1 минуттық таймермен тыныс санын санаңыз (тыныштықта және 20 отырып-тұрудан кейін). Тынысты ұстау секундомерімен Штанге (дем алғаннан кейін) және Генчи (дем шығарғаннан кейін) сынамаларын өлшеңіз.'},
+ {t:'ә) Негізгі алмасу',s:'Миффлин–Сан-Жеор, Харрис–Бенедикт',done:()=>!!CALC.b,h:'Жынысыңызды, массаңызды, бойыңызды, жасыңызды және белсенділік деңгейін енгізіңіз.'},
+ {t:'б) Жанама калориметрия',s:'RQ және энергия шығыны',done:()=>!!CALC.k,h:'O₂ тұтыну мен CO₂ бөлу көлемін енгізіңіз (мысалы, есептегі 300 және 270 мл/мин).'},
+ {t:'в) Тәуліктік рацион',s:'8-кесте',done:()=>CALC.d&&CALC.d.rows.length>=3,h:'Бір тәулікте жеген тағамдарды таңдап, массасын грамммен жазыңыз.'}];
+function renderEx(){let h='',done=0;for(const x of EXS){const d=!!x.done();if(d)done++;if(x.g)h+=`<div class="exg">${x.g}</div>`;h+=`<div class="ex${d?' done':''}"><b>${x.t}</b><small>${x.s}</small><details><summary>Кеңес</summary><p>${x.h}</p></details></div>`}
+  const ex=$('#exl');const open=[...ex.querySelectorAll('details')].map(d=>d.open);ex.innerHTML=h;[...ex.querySelectorAll('details')].forEach((d,i)=>d.open=!!open[i]);
+  $('#progT').textContent=`Орындалды: ${done} / ${EXS.length}`;$('#progB').style.width=done/EXS.length*100+'%'}
+const cell=k=>RES[k]?RES[k].obs.replace(/^[^:]+:\s*/,''):'<span class="e">—</span>';
+function renderRes(){let h='<h4 class="tt">4-кесте. Тыныс алу үдерісін зерттеу нәтижелері</h4><table class="rt"><colgroup><col style="width:9%"><col style="width:30%"><col><col style="width:28%"></colgroup><tr><th>Т.</th><th>Сынама</th><th>Байқалған өзгеріс</th><th>Қорытынды</th></tr>';
+  h+=`<tr><td>а</td><td>1 — дем шығарылған ауа; 2 — бөлме ауасы</td><td>1: ${cell('a_ex')}<br>2: ${cell('a_room')}${RES.a_dis?'<br>'+cell('a_dis'):''}</td><td>${RES.a_ex&&RES.a_room?'Дем шығарылған ауада CO₂ көп (~4 %), бөлме ауасында аз (~0,04 %).':'<span class="e">—</span>'}</td></tr>`;
+  h+=`<tr><td>а</td><td>NaOH + фенолфталеин: тыныштықта / жүктемеден кейін (с)</td><td>${RES.a_rest?RES.a_rest.s+' с':'—'} / ${RES.a_load?RES.a_load.s+' с':'—'}</td><td>${RES.a_rest&&RES.a_load?'Жүктемеден кейін CO₂ түзілуі артады, ерітінді тезірек түссізденеді.':'<span class="e">—</span>'}</td></tr>`;
+  h+=`<tr><td>ә</td><td>1 — өнген тұқым; 2 — қайнатылған тұқым</td><td>1: ${cell('s_germ_c')}${RES.s_germ_l?'; '+cell('s_germ_l'):''}<br>2: ${cell('s_boil_c')}</td><td>${RES.s_germ_c&&RES.s_boil_c?'Тыныс алу — тірі жасушаға тән үдеріс; қайнатылған тұқымда ферменттер денатурацияланған.':'<span class="e">—</span>'}</td></tr>`;
+  h+=`<tr><td>б</td><td>1–4-пробиркалар (түссізденуі, мин)</td><td>${['s1','s2','s3','s4'].map(k=>`${k[1]}: ${RES['sdh_'+k]?(RES['sdh_'+k].t!=null?fmt(RES['sdh_'+k].t,0)+' мин':cell('sdh_'+k)):'—'}`).join('<br>')}</td><td>${['s1','s2','s3','s4'].every(k=>RES['sdh_'+k])?'СДГ сукцинаттан сутекті МК-ге береді; қайнатқанда фермент денатурацияланады; малонат — бәсекелі ингибитор.':'<span class="e">—</span>'}</td></tr>`;
+  h+=`<tr><td>в</td><td>Шикі картоп / қайнатылған картоп / бауыр</td><td>${cell('cat_r')}<br>${cell('cat_b')}<br>${cell('cat_l')}${RES.cat_o2?'<br>Шырпы: тұтанды':''}</td><td>${RES.cat_r&&RES.cat_b&&RES.cat_l?'Каталаза H₂O₂-ні ыдыратады; белсенділігі бауырда ең жоғары, қайнатылған картопта фермент белсенсізденген.':'<span class="e">—</span>'}</td></tr></table>`;
+  const f=CALC.f||{};const v=x=>x==null?'—':fmt(x,0);
+  h+=`<h4 class="tt">5-кесте. Тыныс алудың функционалдық көрсеткіштері</h4><table class="rt"><tr><th>Көрсеткіш</th><th>Тыныштықта</th><th>Жүктемеден кейін</th><th>Қалыпты мән</th></tr><tr><td>Тыныс жиілігі, рет/мин</td><td class="n">${v(f.rr0)}</td><td class="n">${v(f.rr1)}</td><td>16–18</td></tr><tr><td>Штанге, с</td><td class="n">${v(f.st)}</td><td></td><td>40–60</td></tr><tr><td>Генчи, с</td><td class="n">${v(f.ge)}</td><td></td><td>20–40</td></tr><tr><td>ӨТС, л</td><td class="n">${f.vc==null?'—':fmt(f.vc,1)}</td><td>–</td><td>ер 3,5–4,8; әйел 3,0–3,5</td></tr></table>`;
+  if(CALC.b)h+=`<div class="concl">НА (Миффлин–Сан-Жеор) ≈ ${Math.round(CALC.b.mf)} ккал; (Харрис–Бенедикт) ≈ ${Math.round(CALC.b.hb)} ккал; тәуліктік шығын ≈ ${Math.round(CALC.b.day)} ккал.</div>`;
+  if(CALC.k)h+=`<div class="concl">Жанама калориметрия: RQ = ${fmt(CALC.k.rq,2)}, ${fmt(CALC.k.q,3)} ккал/л, ${fmt(CALC.k.pm,3)} ккал/мин, тәулігіне ≈ ${Math.round(CALC.k.day)} ккал.</div>`;
+  const d=CALC.d;h+=`<h4 class="tt">8-кесте. Тәуліктік рационның энергиялық құндылығы</h4><table class="rt"><colgroup><col style="width:30%"><col><col><col><col><col></colgroup><tr><th>Өнім</th><th>Массасы, г</th><th>Нәруыз, г</th><th>Май, г</th><th>Көмірсу, г</th><th>Энергия, ккал</th></tr>`+(d&&d.rows.length?d.rows.map(r=>`<tr><td>${r.n.replace(/[<>&]/g,'')}</td><td class="n">${fmt(r.g,0)}</td><td class="n">${fmt(r.p,1)}</td><td class="n">${fmt(r.f,1)}</td><td class="n">${fmt(r.c,1)}</td><td class="n">${Math.round(r.e)}</td></tr>`).join('')+`<tr><th>Барлығы</th><th class="n">${fmt(d.S.g,0)}</th><th class="n">${fmt(d.S.p,1)}</th><th class="n">${fmt(d.S.f,1)}</th><th class="n">${fmt(d.S.c,1)}</th><th class="n">${Math.round(d.S.e)}</th></tr>`:'<tr><td colspan="6" class="e">«Есептеулер» бөлімінде толтырыңыз.</td></tr>')+'</table>';
+  $('#res').innerHTML=h}
+
+/* ================= panel ================= */
+let sheetOpen=false;const MOB=matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)');
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);if(MOB.matches&&!sheetOpen)toggleSheet()});
+function toggleSheet(){sheetOpen=!sheetOpen;$('#panel').classList.toggle('open',sheetOpen)}
+$('#grab').onclick=toggleSheet;
+
+/* ================= loop ================= */
+const clockEl=$('#clock');
+function chips(){const h=`<div class="chip">Уақыт: ${fmtMin(G)} · ×${speed}</div>`+(BATH.on?`<div class="chip">Су моншасы: ${Math.round(BATH.T)} °C</div>`:'')+(exerted()?`<div class="chip">Жүктемеден кейін: ${fmt(Math.max(0,5-(G-LOAD.t)),1)} мин қалды</div>`:'');if(clockEl.innerHTML!==h)clockEl.innerHTML=h}
+let last=performance.now(),accum=0;const lp=new THREE.Vector3();
+function sim(dtReal){const dt=dtReal*speed;G+=dt;BATH.T+=((BATH.on?37:20)-BATH.T)*Math.min(1,dt*.5);
+  for(const t of TUBES)simVessel(t,dt);if(SW.on)SW.t+=dt;
+  accum+=dtReal;if(accum>.25){accum=0;for(const t of TUBES){setTubeLook(t);checkResults(t)}bathDraw();if(SW.on&&!SW.txt)swDraw();refreshInfo();chips()}
+  if(candle.userData.lit){const p=candle.userData.p,k=1+Math.sin(performance.now()/70)*.1+Math.random()*.06;p.fl.scale.set(1,k,1);p.pl.intensity=1+Math.random()*.4}
+  if(splint.userData.st==='smolder')splint.userData.p.em.material.opacity=.6+Math.random()*.4}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.res()}}
+  sim(dt);controls.update();
+  if(labelsOn)for(const s of labels){s.getWorldPosition(lp);const dd=camera.position.distanceTo(lp);if(s.userData.near)s.visible=dd<10.5;const f=THREE.MathUtils.clamp(dd/16,.25,2.4);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+
+/* ================= start ================= */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+{const g=camGoal(camera.aspect<1.1?'work':'all');camera.position.copy(g.p);controls.target.copy(g.t)}
+renderEx();renderRes();requestAnimationFrame(loop);$('#load').remove();
+{const w=$('#wlc');const close=()=>{w.hidden=true;document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape'||e.key==='Enter')close()};w.querySelector('.go').onclick=close;document.addEventListener('keydown',k);setTimeout(()=>{try{w.querySelector('.go').focus({preventScroll:true});w.querySelector('.wbx').scrollTop=0}catch(e){}},50)}
+window.__lab={items,TUBES,rule,resolve,RES,CALC,vOf,BATH,zones,LOAD,setCandle,setSplint,get G(){return G},set G(x){G=x},sim,putInZone,releaseSlot,free,scene,camera,camTo,zoomTo,look,pickAt,candidates,setLoad};
+}
+</script>
+</body>
+</html>

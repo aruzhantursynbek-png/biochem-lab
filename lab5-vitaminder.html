@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Виртуалды зертхана №5: витаминдерге сапалық реакциялар, С витаминін титрлеу</title>
+<meta name="claude:search" content="№5 зертханалық сабаққа арналған 3D виртуалды биохимия зертханасы: B₁, B₂, B₆, PP, C, A, D және E витаминдеріне сапалық реакциялар, тағам үлгісіндегі С витаминін ДХФИФ-пен титрлеу (үш параллель титрлеу, есептеу).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, нақты зертхана. IDEA: зертханалық үстел + жұмыс журналы.
+   PICTURE: толық экранды 3D үстел. COLOUR/TYPE: қою көк, ақ, күлгін акцент; Inter.
+   LAYOUT: сахна + оң жақ панель; телефонда төменгі жылжымалы парақ. */
+:root{--bg:#e6ebf1;--pn:#ffffff;--ink:#14213d;--mu:#5a6579;--ln:#dfe4eb;--soft:#f2f5f9;--acc:#6b2fb3;--ok:#127a52;--warn:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0 384px 0 0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#top{position:fixed;left:0;right:384px;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;z-index:5}
+#top h1{font-size:16px;line-height:1.2;margin:0 auto 0 4px;font-weight:700;color:#14213d;background:rgba(255,255,255,.88);padding:8px 12px;border-radius:12px;pointer-events:auto}
+#top h1 small{display:block;font-weight:500;color:#5a6579;font-size:12px}
+.tb{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(20,33,61,.15);background:rgba(255,255,255,.92);color:#14213d;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#fff}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:#14213d;color:#fff;border-color:#14213d}
+#clock{position:fixed;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600}
+#toast{position:fixed;left:calc((100vw - 384px)/2);top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:40;max-width:min(560px,calc(100vw - 420px));background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{background:#9a3412}#toast.ok{background:#0f5f41}
+#info{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#info h3{margin:0 40px 4px 0;font-size:16px}#info p{margin:0 0 6px;color:var(--mu);font-size:14px}
+#info .st{font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0}
+#info .st b{font-weight:600}
+#info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mu)}
+#info .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);font-weight:600;cursor:pointer}
+.pbtn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-weight:600;color:var(--mu)}
+</style>
+<div id="stage"></div>
+<header id="top">
+  <h1>Виртуалды зертхана · №5<small>Витаминдерге сапалық реакциялар. С витаминін титрлеу</small></h1>
+  <div class="tb">
+    <button class="btn" data-cam="all">Жалпы</button>
+    <button class="btn" data-cam="reag">Реактивтер</button>
+    <button class="btn" data-cam="work">Жұмыс аймағы</button>
+    <button class="btn" data-cam="hood">Тартпа шкаф</button>
+    <button class="btn on" id="lblBtn" aria-pressed="true">Атаулар</button>
+    <button class="btn" id="spdBtn" title="Уақыт жылдамдығы">×1</button>
+    <button class="btn" id="resetBtn">Қайта</button>
+  </div>
+</header>
+<div id="clock"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="info" hidden><button class="x" aria-label="Жабу">×</button><h3></h3><p class="d"></p><div class="st" hidden></div><div class="acts"></div></div>
+<div id="load">3D зертхана жүктелуде…</div>
+
+<style>
+#panel{position:fixed;right:0;top:0;bottom:0;width:384px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;z-index:8;padding-top:env(safe-area-inset-top)}
+#grab{display:none}
+#now{padding:14px 18px 12px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.kick{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
+#now p{margin:0;font-size:14px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 2px}.bar b{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 12px;font-weight:600;font-size:14px;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#body{flex:1;overflow-y:auto;padding:12px 16px 24px;-webkit-overflow-scrolling:touch}
+.exg{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+.ex{border-bottom:1px solid var(--ln);padding:8px 0 10px 34px;position:relative;font-size:14px}
+.ex::before{content:"";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln)}
+.ex.done::before{content:"✓";border-color:var(--ok);background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ex b{display:block}.ex small{color:var(--mu);display:block}
+.ex details{margin-top:4px}.ex summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;min-height:30px;display:flex;align-items:center}
+.ex details p{margin:4px 0 0;font-size:13px;color:var(--ink)}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}.rt td,.rt th{overflow-wrap:anywhere}.rt col.c1{width:24%}.rt col.c2{width:22%}.rt col.c4{width:9%}
+.rt th,.rt td{border:1px solid var(--ln);padding:6px 6px;text-align:left;vertical-align:top}
+.rt th{background:var(--soft);font-weight:600}
+.rt td.s{text-align:center;font-weight:700;white-space:nowrap}
+.rt .e{color:#a0a8b6}
+h4.tt{margin:10px 0 2px;font-size:14px}
+.th h4{margin:14px 0 4px;font-size:15px}.th p,.th li{font-size:14px;margin:0 0 6px}.th ul{padding-left:18px;margin:0}.th .note{color:var(--mu);font-size:13px}
+#logl{list-style:none;margin:0;padding:0}#logl li{padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}#logl time{color:var(--mu);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);font-size:14px}
+.concl{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#e8f5ee;border:1px solid #9fd3b8;font-size:13.5px}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+ #stage{inset:0 0 120px 0}
+ #top{right:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+ #top h1{display:none}.tb{width:100%;justify-content:space-between;gap:4px}
+ .btn{min-height:40px;padding:0 8px;font-size:12.5px;flex:1 1 auto}
+ #panel{left:0;width:auto;top:auto;height:150px;border-left:0;border-top:1px solid var(--ln);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transition:height .25s;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.open{height:min(70vh,640px)}
+ #grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ #grab::before{content:"";display:block;margin:8px auto;width:44px;height:5px;border-radius:3px;background:var(--ln)}
+ #now{padding:0 14px 8px;background:none;border:0}
+ #toast{left:50%;max-width:calc(100vw - 24px);top:calc(62px + env(safe-area-inset-top))}
+ #clock{bottom:160px}
+ #info{bottom:160px;max-height:45vh}
+}
+</style>
+<aside id="panel">
+  <button id="grab" aria-label="Панельді ашу немесе жабу"></button>
+  <div id="now"><div class="kick" id="progT">Орындалды: 0 / 0</div><div class="bar"><b id="progB"></b></div><p>Затты бір рет түртсеңіз — сипаттамасы мен әрекеттері, екі рет түртсеңіз — жақындатып көрсетеді.</p></div>
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="e" aria-selected="true">Тәжірибелер</button>
+    <button role="tab" data-tab="r" aria-selected="false">Нәтижелер</button>
+    <button role="tab" data-tab="t" aria-selected="false">Теория</button>
+    <button role="tab" data-tab="j" aria-selected="false">Журнал</button>
+  </div>
+  <div id="body">
+    <section data-pane="e"><div id="exl"></div></section>
+    <section data-pane="r" hidden><div id="res"></div></section>
+
+    <section data-pane="t" hidden class="th">
+<h4>Витаминдер</h4>
+<p>Витаминдер ерігіштігіне қарай суда еритін (B тобы, C) және майда еритін (A, D, E, K) топтарға бөлінеді. Сапалық реакциялар функционалдық топтардың кешен түзу, тотығу, тотықсыздану немесе конденсация реакцияларына негізделеді; нәтиже реактивсіз бақылаумен салыстырылады.</p>
+<ul><li><b>B₁:</b> тиамин сілтілік ортада диазореактивпен қызғылт сары-қызыл қосылыс түзеді.</li>
+<li><b>B₂:</b> Zn + HCl-ден бөлінген сутек рибофлавинді қызғылт аралық өнімге, кейін түссіз лейкофлавинге дейін тотықсыздандырады: C₁₇H₂₀N₄O₆ + 2[H] → C₁₇H₂₂N₄O₆.</li>
+<li><b>B₆:</b> пиридоксиннің фенолдық гидроксилі Fe³⁺-пен қызыл кешен түзеді.</li>
+<li><b>PP:</b> 2C₆H₅NO₂ + Cu²⁺ → Cu(C₆H₄NO₂)₂↓ + 2H⁺ (көк тұнба).</li>
+<li><b>C:</b> аскорбин қышқылы феррицианидті ферроцианидке дейін тотықсыздандырады; Fe³⁺ қатысында көк тұнба (берлин көгі) түзіледі. C₆H₈O₆ → C₆H₆O₆ + 2H⁺ + 2e⁻.</li>
+<li><b>A:</b> сусыз ортада SbCl₃ ретинолмен тұрақсыз көк түсті өнім түзеді (Карр–Прайс).</li>
+<li><b>D:</b> анилин реактивімен қыздырғанда қызыл түс береді.</li>
+<li><b>E:</b> C₂₉H₅₀O₂ + 2Fe³⁺ → C₂₉H₄₈O₂ + 2Fe²⁺ + 2H⁺ (қызыл реңк).</li></ul>
+<h4>С витаминін титрлеу</h4>
+<p>Аскорбин қышқылы 2,6-дихлорфенолиндофенолды (ДХФИФ) тотықсыздандырып, оның түсін жояды. Эквиваленттік нүктеде титранттың артық тамшысы 15 секунд сақталатын әлсіз қызғылт түс береді. Кемінде үш параллель титрлеу жүргізіледі.</p>
+<p>X = (V × T × V₀ × 100)/(V₁ × m), мг / 100 г; V – титрант көлемі, T – титрант титрі (0,088 мг/мл), V₀ – сығындының толық көлемі (50 мл), V₁ – титрлеуге алынған көлем (10 мл), m – үлгі массасы (10 г).</p>
+<h4>Қауіпсіздік</h4>
+<ul><li>Хлороформ, анилин реактиві және SbCl₃-пен тек тартпа шкафта жұмыс істейді; ашық жалын қолданылмайды.</li><li>Қышқылдармен жұмыс кезінде шашыратуға жол берілмейді.</li><li>SbCl₃, анилин, хлороформ және темір тұздары бар қалдықтар арнайы ыдысқа жиналады.</li></ul>
+<p class="note">Виртуалды уақыт жылдамдатылған: ×1 режимінде 1 секунд = 1 минут.</p>
+    </section>
+    <section data-pane="j" hidden><ul id="logl"><li class="empty">Бақылаулар осында жазылады.</li></ul></section>
+  </div>
+</aside>
+<style>
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal[hidden]{display:none}
+.msheet{background:#fff;color:var(--ink);border-radius:18px;width:min(420px,100%);padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.msheet h3{margin:0 0 4px;font-size:17px}.msheet p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);font-weight:700;font-size:15px;cursor:pointer}
+.opts button:hover{border-color:var(--acc)}
+.msheet .cn{margin-top:12px;width:100%}
+#wlc{position:fixed;inset:0;z-index:99999;background:rgba(17,27,43,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#wlc[hidden]{display:none}
+#wlc .wbx{background:#fff;color:#1b2433;border-radius:20px;width:100%;max-width:720px;max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#wlc h2{margin:0 0 10px;font-size:26px;line-height:1.2}
+#wlc p{margin:0 0 12px;color:#2b3445}#wlc ul{margin:0 0 18px;padding-left:22px}#wlc li{margin:0 0 8px}
+#wlc .go{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#1565d8;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#wlc .wbx{padding:18px 18px 16px;font-size:15px}#wlc h2{font-size:21px}}
+</style>
+<div class="modal" id="pk" hidden><div class="msheet" role="dialog" aria-modal="true" aria-labelledby="pkT"><h3 id="pkT"></h3><p id="pkD"></p><div class="opts" id="pkO"></div><button class="pbtn cn" id="pkC">Болдырмау</button></div></div>
+
+<div id="wlc" role="dialog" aria-modal="true" aria-labelledby="wlcT"><div class="wbx">
+<h2 id="wlcT">Виртуалды зертханаға қош келдіңіз</h2>
+<p>Үстелдің артқы қатарларында витамин ерітінділері мен реактивтер, тартпа шкафта сұйылтылған HCl, мырыш, SbCl₃ ерітіндісі, анилин реактиві, балық майы және су моншасы тұр. Оң жақта бюретка, үш титрлеу колбасы және тағам сығындысы бар; алдыңғы жағында пробиркалар, пипеткалар, спирт шамы, кептіргіш шкаф және басқа құралдар.</p>
+<ul>
+<li><b>Затты жылжыту:</b> оны басып тұрып сүйреңіз. Жасыл шеңбер — әрекет дұрыс, қызыл — бұл әрекет орындалмайды.</li>
+<li><b>Мл өлшеп құю:</b> пипетканы құтыға апарып, көлемін таңдаңыз, содан кейін пробиркаға немесе колбаға апарыңыз.</li>
+<li><b>Тамшылату:</b> тамызғышы бар құтыны пробиркаға тікелей апарып, тамшы санын таңдаңыз.</li>
+<li><b>Тартпа шкаф:</b> SbCl₃, анилин және HCl мен мырыш қосылатын пробирканы тартпа шкафтағы штативке апарыңыз. A және D реакциялары құрғақ пробиркада жүргізіледі: жуылған пробирканы кептіргіш шкафқа апарыңыз.</li>
+<li><b>Титрлеу:</b> ДХФИФ құтысын бюреткаға апарып толтырыңыз, колбаны бюретканың астына қойыңыз, бюретканы түртіп титрантты 1 мл, 0,5 мл, 0,1 мл немесе 1 тамшыдан қосыңыз. «Титрлеу» батырмасы бюретканы жақыннан көрсетеді.</li>
+<li><b>Ақпарат және жақындату:</b> затты бір рет түртсеңіз — ішіндегісі мен әрекеттер, екі рет түртсеңіз — жақындайды.</li>
+<li><b>Уақыт:</b> ×1 режимінде 1 секунд = 1 минут; «×1» батырмасы уақытты 5 немесе 10 есе жылдамдатады. Нәтижелер кестесі өзі толтырылады.</li>
+</ul>
+<button class="go" type="button">Бастау</button>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const FONT='Inter, system-ui, sans-serif';
+try{await Promise.race([Promise.all([document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+
+/* ================= renderer ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);const el=renderer.domElement;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde4ec);scene.fog=new THREE.Fog(0xdde4ec,45,100);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,200);camera.position.set(0,13,15);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7a88,.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,16,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:9,bottom:-9,far:50});
+sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const GLASS=new THREE.MeshPhysicalMaterial({color:0xeef8ff,roughness:.04,metalness:0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,envMapIntensity:1.4});
+const AMBER=new THREE.MeshPhysicalMaterial({color:0x8a4b14,roughness:.1,transparent:true,opacity:.55,depthWrite:false});
+const liq=(c,o=.72)=>new THREE.MeshStandardMaterial({color:c,roughness:.15,transparent:true,opacity:o,depthWrite:false});
+const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+const cyl=(rt,rb,h,m,seg=28,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+function at(m,x,y,z){m.position.set(x,y,z);return m}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function bandTex(lines,bg='#ffffff',fg='#14213d'){return canvasTex(512,180,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let fs=i?30:40;g.font=`${i?500:700} ${fs}px ${FONT}`;while(g.measureText(t).width>w*.92&&fs>16){fs-=2;g.font=`${i?500:700} ${fs}px ${FONT}`}g.fillText(t,w/2,h/2+(i-(lines.length-1)/2)*48)})})}
+function band(r,h,lines,y,bg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true,-Math.PI/2.3,Math.PI/1.15),new THREE.MeshStandardMaterial({map:bandTex(lines,bg),roughness:.8,side:THREE.DoubleSide}));m.position.y=y;return m}
+const colorOf=s=>new THREE.Color(s);
+
+/* ================= room & table ================= */
+{const f=new THREE.Mesh(new THREE.PlaneGeometry(140,140),std(0xb9c2cc,.9));f.rotation.x=-Math.PI/2;f.position.y=-7;f.receiveShadow=true;scene.add(f);
+ const w=new THREE.Mesh(new THREE.PlaneGeometry(140,40),std(0xd3dbe4,.95));w.position.set(0,8,-11);scene.add(w);
+ const t=box(20.6,.3,10.6,std(0x2b3440,.5));t.position.y=-.15;t.receiveShadow=true;scene.add(t);
+ const e=box(20.7,.08,10.7,std(0x1d242d,.4));e.position.y=-.32;scene.add(e);
+ for(const [x,z] of [[-9.9,-4.9],[9.9,-4.9],[-9.9,4.9],[9.9,4.9]]){const l=box(.4,6.7,.4,std(0x5d6876,.5,.4));l.position.set(x,-3.7,z);l.castShadow=true;scene.add(l)}
+ const mt=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#384454';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=5;rr(g,10,10,w-20,h-20,28);g.stroke();g.fillStyle='rgba(255,255,255,.4)';g.font=`700 34px ${FONT}`;g.textAlign='center';g.fillText('Жұмыс аймағы',w/2,h-30)});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(19.6,5.2),new THREE.MeshStandardMaterial({map:mt,roughness:.9}));m.rotation.x=-Math.PI/2;m.position.set(0,.003,2.45);m.receiveShadow=true;scene.add(m)}
+
+/* ================= labels ================= */
+const labels=[];let labelsOn=true;
+function makeLabel(text,small){const c=document.createElement('canvas'),g=c.getContext('2d');const fs=small?34:38;g.font=`600 ${fs}px ${FONT}`;const w=Math.ceil(g.measureText(text).width)+30;c.width=w;c.height=58;
+  g.font=`600 ${fs}px ${FONT}`;g.fillStyle='rgba(255,255,255,.93)';rr(g,2,2,w-4,54,14);g.fill();g.fillStyle='#14213d';g.textBaseline='middle';g.fillText(text,15,31);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const k=isTouch?.0062:.005;s.userData.bs=[w*k,58*k];s.scale.set(w*k,58*k,1);s.center.set(.5,0);s.renderOrder=20;s.userData.isLabel=true;return s}
+
+/* ================= registry ================= */
+const items={},pick=[];
+function reg(id,g,o){g.position.set(o.x,o.y||0,o.z);g.userData={...g.userData,id,kind:o.kind||'misc',r:o.r,h:o.h,name:o.name,info:o.info,drag:o.drag!==false,restY:o.restY||0};
+  const hit=o.box?box(...o.box,HIT):new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,o.h,12),HIT);hit.position.y=o.box?o.box[1]/2:o.h/2;hit.userData.hit=true;g.add(hit);
+  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.castShadow=!m.material.transparent;m.receiveShadow=true}});
+  scene.add(g);items[id]=g;pick.push(g);if(o.label)setLabel(g,o.label,o.ly);return g}
+function setLabel(g,text,ly){if(g.userData.label){g.remove(g.userData.label);labels.splice(labels.indexOf(g.userData.label),1)}const s=makeLabel(text,g.userData.kind==='tube');s.position.y=(ly??g.userData.h)+.18;s.visible=labelsOn;g.add(s);g.userData.label=s;labels.push(s)}
+
+/* ================= effects ================= */
+const stream=new THREE.Mesh((()=>{const g=new THREE.CylinderGeometry(.018,.018,1,8);g.translate(0,-.5,0);return g})(),liq(0xffffff,.7));stream.visible=false;stream.renderOrder=3;scene.add(stream);
+const dropM=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),liq(0xffffff,.85));dropM.visible=false;scene.add(dropM);
+function ringMesh(c){const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=5;scene.add(m);return m}
+const tRing=ringMesh(0x2ecc71),hA=ringMesh(0xb57bff);
+function wp(o){return o.getWorldPosition(new THREE.Vector3())}
+function showRing(m,o,col){if(!o){m.visible=false;return}const p=wp(o);const r=o.userData.r+.12;m.position.set(p.x,.012,p.z);m.scale.set(r,r,1);if(col!=null)m.material.color.set(col);m.visible=true}
+
+/* ================= virtual time ================= */
+let G=0,speed=1;const fmtMin=m=>{const mm=Math.floor(m),ss=Math.round((m-mm)*60);return ss?`${mm} мин ${ss} с`:`${mm} мин`};
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+/* ================= lab 5: substances & config ================= */
+const SOLID=(n,u)=>({solid:true,unit:x=>u(x)});
+const SUB={
+ water:{n:'Дистилденген су',c:'#d9ecff',a:.22},
+ diazo:{n:'Диазореактив (жаңадан дайындалған)',c:'#efe39a',a:.35,acid:.3},
+ soda:{n:'Na₂CO₃ 10 %',c:'#f6f8fb',a:.18,base:.6},
+ thia:{n:'Тиамин (B₁) ерітіндісі 5 %',c:'#f6f8fb',a:.2,b1:1},
+ ribo:{n:'Рибофлавин (B₂) ерітіндісі 0,025 %',c:'#f2d23a',a:.6,b2:1},
+ hcl2:{n:'HCl сұйылтылған',c:'#f6f8fb',a:.18,acid:2},
+ zn:{n:'Мырыш түйіршігі',c:'#8a9096',a:1,...SOLID('',x=>'1 түйіршік')},
+ pyr:{n:'Пиридоксин (B₆) ерітіндісі 5 %',c:'#f6f8fb',a:.2,b6:1},
+ fe5:{n:'FeCl₃ 5 %',c:'#e0a020',a:.55,fe:1,acid:.05},
+ nic:{n:'Никотин қышқылы (PP) ерітіндісі 1 %',c:'#f6f8fb',a:.2,pp:1,acid:.1},
+ naac:{n:'Натрий ацетаты 10 %',c:'#f6f8fb',a:.18,base:.12},
+ cuac:{n:'Мыс(II) ацетаты 5 %',c:'#7fc6e6',a:.55,cu:1},
+ jus:{n:'Зерттелетін шырын (сүзілген)',c:'#f2b46a',a:.55,vc:1},
+ k3fe:{n:'K₃[Fe(CN)₆] 5 %',c:'#e7c23a',a:.55,fcy:1},
+ fe1:{n:'FeCl₃ 1 %',c:'#f0c060',a:.45,fe:.2,acid:.02},
+ fish:{n:'Балық майы',c:'#f0c64a',a:.85,oil:1,va:1,vd:1},
+ vitd:{n:'D витаминінің майлы ерітіндісі',c:'#f3dc80',a:.75,oil:1,vd:2},
+ sbcl3:{n:'SbCl₃-тың хлороформдағы қаныққан ерітіндісі',c:'#f8fbff',a:.15},
+ anil:{n:'Анилин реактиві',c:'#f3ecd8',a:.25},
+ toco:{n:'Токоферолдың (E) 0,1 % спирттік ерітіндісі',c:'#f7f1d4',a:.3,ve:1},
+ ext:{n:'Тағам сығындысы (10 г / 50 мл, 1 % қымыздық қышқылында, сүзілген)',c:'#f3e6c8',a:.4,asc:.04,acid:.05},
+ oxal:{n:'Қымыздық қышқылы 1 %',c:'#f6f8fb',a:.18,acid:.15},
+ dcp:{n:'ДХФИФ (2,6-дихлорфенолиндофенол), T = 0,088 мг/мл',c:'#2f4fd0',a:.8,dcp:1}
+};
+const TITR=.088;
+const mkV=()=>({c:{},T:20,boil:0,shk:-99,shkN:0,tags:{},recd:{},wet:false,rT:0,dT:0,aT:-99,eT:-99,cT:-99,ppT:0,flash:-99,pinkT:0});
+const CFG={
+ RACKS:[{x:-6.3,z:1.5},{x:-1.7,z:1.5}],BIG:null,
+ LAMP:{x:3.0,z:1.4},LAMP2:null,
+ HOLDER:{x:4.5,z:1.95},PIPX:5.6,PIPZ:1.3,ROD:{x:8.9,z:2.6},SW:{x:8.7,z:-1.4},ICE:{x:7.2,z:-3.4},WASTE:{x:8.7,z:-3.4},
+ HOOD:{x0:-9.9,x1:-4.45,z0:-4.95,z1:-2.05},HRACK:{x:-8.4,z:-2.7,n:5,info:'Рибофлавин (мырыш + HCl), Карр–Прайс (SbCl₃) және анилин реакциялары жүргізілетін пробиркаларды осында қойыңыз.'},
+ BATHS:[{id:'hbath',x:-6.2,z:-3.35,w:1.7,d:1.25,n:4,rows:2,sp:.6,set:90,opts:[90],name:'Су моншасы (тартпа шкафта)',label:'Су моншасы 90 °C',info:'Түртіп қосасыз. D витаминінің анилин реакциясы осында, ашық жалынсыз, абайлап қыздырылады.'}],
+ STRICT:['hcl2','sbcl3','anil'],HAZ_ADD:['hcl2','sbcl3','anil','zn'],
+ HEAT_HOOD:v=>CFG.STRICT.some(k=>ml(v,k)>0),
+ HOODMSG:'SbCl₃ ерітіндісімен, анилин реактивімен және мырыш пен HCl-мен (рибофлавин реакциясы) жұмыс тек тартпа шкафта жүргізіледі. Пробирканы тартпа шкафтағы штативке апарыңыз.',
+ HEATMSG:'Анилин реактиві бар қоспа тек тартпа шкафтағы су моншасында қыздырылады; ашық жалын қолданылмайды.',
+ JAR:{zn:{amt:.05,txt:'бір мырыш түйіршігі'}},JAR_EMPTY_OK:true,
+ PIPOPTS:{pip10:{opts:[5,10],info:'10 мл пипетка: тағам сығындысының 10,00 мл-ін титрлеу колбасына өлшеп алуға.'}},
+ CAMS:{all:{t:V(0,0,-.4),p:V(0,10.5,11.2),k:2.0},reag:{t:V(-1.2,.6,-3.8),p:V(-1.2,5.6,2.0),k:1.2},work:{t:V(1,.4,1.2),p:V(1,7,8.8),k:1.35},hood:{t:V(-7.1,.7,-3.3),p:V(-7.1,4.6,1.9),k:1.15},titr:{t:V(4.4,1.8,-2.7),p:V(4.4,3.4,5.6),k:1.0}},
+ SHORT:{water:'Су',diazo:'Диазореактив',soda:'Na₂CO₃ 10%',thia:'Тиамин (B₁)',ribo:'Рибофлавин (B₂)',hcl2:'HCl сұйылт.',zn:'Мырыш',pyr:'Пиридоксин (B₆)',fe5:'FeCl₃ 5%',nic:'Никотин қыш. (PP)',naac:'Na ацетаты 10%',cuac:'Cu ацетаты 5%',jus:'Шырын',k3fe:'K₃[Fe(CN)₆]',fe1:'FeCl₃ 1%',fish:'Балық майы',vitd:'D витамині',sbcl3:'SbCl₃ (CHCl₃)',anil:'Анилин реактиві',toco:'Токоферол (E)',ext:'Тағам сығындысы',oxal:'Қымыздық қыш. 1%',dcp:'ДХФИФ'},
+ INFO_B:{water:'Дистилденген су.',diazo:'Диазореактив: сульфанил қышқылы мен NaNO₂-ден жаңадан дайындалған.',soda:'Натрий карбонатының 10 % ерітіндісі: сілтілік орта жасайды.',thia:'Тиаминнің 5 % ерітіндісі.',ribo:'Рибофлавиннің 0,025 % ерітіндісі (сары түсті).',hcl2:'Сұйылтылған тұз қышқылы: мырышпен сутек бөледі. Тартпа шкафта.',zn:'Мырыш түйіршіктері. Тартпа шкафта.',pyr:'Пиридоксиннің 5 % ерітіндісі.',fe5:'Темір(III) хлоридінің 5 % ерітіндісі.',nic:'Никотин қышқылының 1 % ерітіндісі.',naac:'Натрий ацетатының 10 % ерітіндісі: никотин қышқылын әлсіз бейтараптайды.',cuac:'Мыс(II) ацетатының 5 % ерітіндісі.',jus:'Сүзілген жеміс-көкөніс шырыны (аскорбин қышқылы бар).',k3fe:'Калий феррицианиді: аскорбин қышқылымен ферроцианидке дейін тотықсызданады. Қоспасын қыздырмайды.',fe1:'Темір(III) хлоридінің 1 % ерітіндісі.',fish:'Балық майы: A және D витаминдері бар.',vitd:'D витаминінің майлы ерітіндісі.',sbcl3:'SbCl₃-тың хлороформдағы қаныққан ерітіндісі (Карр–Прайс реактиві): улы, ылғалмен гидролизденеді. Тек тартпа шкафта, құрғақ пробиркада.',anil:'Анилин реактиві: улы. Тек тартпа шкафта; ашық жалын қолданылмайды.',toco:'α-Токоферолдың 0,1 % спирттік ерітіндісі.',ext:'Тағам үлгісінің сығындысы: m = 10 г үлгі 1 % қымыздық қышқылымен езіліп, V₀ = 50 мл-ге дейін жеткізілген және сүзілген.',oxal:'Қымыздық қышқылының 1 % ерітіндісі: титрлеу ортасын қышқыл етеді, аскорбин қышқылын тотығудан сақтайды.',dcp:'2,6-дихлорфенолиндофенолдың стандартталған ерітіндісі: T = 0,088 мг аскорбин қышқылы / 1 мл. Құтыны бюреткаға апарсаңыз, бюретка толтырылады.'}
+};
+
+
+/* ================= vessel model (common) ================= */
+const RES={};
+const DROP=.05;
+const tot=v=>{let s=0;for(const k in v.c)s+=v.c[k];return s};
+const P=(v,p)=>{let s=0;for(const k in v.c){const q=SUB[k][p];if(q)s+=v.c[k]*(q===true?1:q)}return s};
+const has=(v,p)=>P(v,p)>1e-6;
+const ml=(v,k)=>v.c[k]||0;
+function add(v,k,x){if(x<=0)return;v.c[k]=(v.c[k]||0)+x}
+function netBase(v){let b=0,a=0;for(const k in v.c){const S=SUB[k];if(S.base)b+=v.c[k]*S.base;if(S.acid)a+=v.c[k]*S.acid}return b-a}
+function env(v){const T=tot(v)||1,n=netBase(v)/T;return n>.15?'strong':n>.004?'alk':n<-.004?'acid':'neutral'}
+function portion(v,x){const T=tot(v);const o={};if(T<=0)return o;const f=Math.min(1,x/T);for(const k in v.c){o[k]=v.c[k]*f;v.c[k]-=o[k];if(v.c[k]<1e-6)delete v.c[k]}return o}
+function clean(v){const w=v;Object.keys(w).forEach(k=>delete w[k]);Object.assign(w,mkV());w.wet=true}
+const isStrict=v=>CFG.STRICT.some(k=>ml(v,k)>0);
+const isHotHood=v=>CFG.HEAT_HOOD(v);
+
+/* ================= builders ================= */
+function bottle(sub,lines,{r=.24,h=.72,dropper=false,amber=false,cap=0x22324d}={}){const g=new THREE.Group();const gm=amber?AMBER:GLASS;const S=SUB[sub];
+  const b=cyl(r,r,h,gm);b.position.y=h/2;g.add(b);const sh=cyl(r*.42,r,h*.2,gm);sh.position.y=h+h*.1;g.add(sh);
+  const l=cyl(r*.9,r*.9,h*.6,liq(S.c,Math.max(.35,S.a)));l.position.y=h*.3+.02;l.renderOrder=1;g.add(l);
+  if(dropper){g.add(at(cyl(r*.36,r*.36,h*.12,std(0x2b2b2b,.6)),0,h*1.26,0));const bu=new THREE.Mesh(new THREE.SphereGeometry(r*.34,18,12),std(0x1f1f1f,.5));bu.scale.y=1.5;bu.position.y=h*1.45;g.add(bu)}
+  else g.add(at(cyl(r*.44,r*.44,h*.2,std(cap,.45)),0,h*1.3,0));
+  g.add(band(r*1.01,h*.46,lines,h*.46));return g}
+function jarBuild(lines,col){const g=new THREE.Group();const r=.27,h=.5;g.add(at(cyl(r,r,h,GLASS),0,h/2,0));
+  const cm=std(col,.85);for(let i=0;i<22;i++){const c=box(.06,.05,.06,cm);c.position.set((Math.random()-.5)*.36,.04+Math.random()*.18,(Math.random()-.5)*.36);c.rotation.set(Math.random(),Math.random(),Math.random());g.add(c)}
+  g.add(at(cyl(r*1.02,r*1.02,.08,std(0x4a5568,.5)),0,h+.04,0));g.add(band(r*1.01,h*.42,lines,h*.5));
+  const sp=new THREE.Group();sp.add(at(box(.04,.02,.5,std(0x9aa3ae,.3,.8)),0,0,0));sp.add(at(box(.09,.02,.12,std(0x9aa3ae,.3,.8)),0,0,-.28));sp.position.set(.34,.02,.1);sp.rotation.y=.4;g.add(sp);return g}
+function tube(n,cap=13){const g=new THREE.Group();
+  const w=cyl(.12,.12,1.08,GLASS,22,true);w.position.y=.66;g.add(w);
+  const bt=new THREE.Mesh(new THREE.SphereGeometry(.12,18,8,0,Math.PI*2,Math.PI/2,Math.PI/2),GLASS);bt.position.y=.12;g.add(bt);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.125,.015,8,22),GLASS);rim.rotation.x=Math.PI/2;rim.position.y=1.2;g.add(rim);
+  const mkL=()=>{const m=liq(0xffffff,.4);const lg=new THREE.CylinderGeometry(.105,.105,1,18);lg.translate(0,.5,0);const l=new THREE.Mesh(lg,m);l.position.y=.12;l.renderOrder=1;l.scale.y=.001;l.visible=false;g.add(l);return l};
+  const lay=[mkL(),mkL(),mkL()];lay[1].renderOrder=2;lay[2].renderOrder=3;
+  const lb=new THREE.Mesh(new THREE.SphereGeometry(.105,16,8,0,Math.PI*2,Math.PI/2,Math.PI/2),lay[0].material);lb.position.y=.12;lb.visible=false;g.add(lb);
+  const pm=std(0xffffff,.9);const pr=new THREE.Mesh(new THREE.SphereGeometry(.1,16,8,0,Math.PI*2,Math.PI/2,Math.PI/2),pm);pr.position.y=.125;pr.scale.y=1.3;pr.visible=false;g.add(pr);
+  const fm=std(0xffffff,.8);const fl=new THREE.Group();for(let i=0;i<16;i++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(.018+Math.random()*.014,0),fm);s.position.set((Math.random()-.5)*.15,Math.random(),(Math.random()-.5)*.15);fl.add(s)}fl.visible=false;fl.position.y=.13;g.add(fl);
+  const cm=std(0xffffff,.7);const cr=new THREE.Group();for(let i=0;i<9;i++){const s=box(.035,.03,.035,cm);s.position.set((Math.random()-.5)*.14,.02+Math.random()*.06,(Math.random()-.5)*.14);s.rotation.set(Math.random(),Math.random(),Math.random());cr.add(s)}cr.position.y=.1;cr.visible=false;g.add(cr);
+  const fo=new THREE.Mesh(new THREE.CylinderGeometry(.104,.104,1,18),std(0xffffff,.95));fo.geometry.translate(0,.5,0);fo.visible=false;fo.renderOrder=4;g.add(fo);
+  const dm=new THREE.MeshStandardMaterial({color:0xf6f1d5,roughness:.9});const dr=new THREE.Group();for(let i=0;i<7;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.025+Math.random()*.02,10,8),dm);s.position.set((Math.random()-.5)*.13,Math.random()*.9,(Math.random()-.5)*.13);dr.add(s)}dr.visible=false;dr.position.y=.13;g.add(dr);
+  const stM=new THREE.MeshStandardMaterial({color:0xfbfaf5,roughness:.95,side:THREE.DoubleSide});const st=new THREE.Mesh(new THREE.PlaneGeometry(.07,.5),stM);st.position.set(0,1.18,.06);st.visible=false;g.add(st);
+  g.userData.parts={lay,lb,pr,pm,fl,fm,cr,cm,fo,dr,dm,st,stM};g.userData.v=mkV();g.userData.n=n;g.userData.cap=cap;return g}
+function setTubeLook(t){const p=t.userData.parts,v=t.userData.v,L=look(v);const T=tot(v);const cap=t.userData.cap||13;const H=Math.min(1.02,T/cap*.98);
+  const layers=L.layers||[{f:1,col:L.col,a:L.a}];let y=0;const fT=layers.reduce((s,q)=>s+q.f,0)||1;
+  p.lay.forEach((l,i)=>{const q=layers[i];if(!q||T<=.001){l.visible=false;return}const h=Math.max(.0008,H*q.f/fT);l.visible=true;l.position.y=.12+y;l.scale.y=h;l.material.color.set(q.col);l.material.opacity=q.a;y+=h});
+  p.lb.visible=T>.001;p.lb.material=p.lay[0].material;
+  const pa=L.pptAmt??1;p.pr.visible=!!L.ppt&&T>.001;if(L.ppt){p.pm.color.set(L.ppt);p.pr.scale.y=1.1+Math.min(1.4,pa)}
+  p.fl.visible=!!L.flakes&&H>.05;if(L.flakes){p.fm.color.set(L.flakes);p.fl.scale.y=Math.max(.05,(L.flH??H)*.9)}
+  p.cr.visible=!!L.crys;if(L.crys)p.cm.color.set(L.crys);
+  p.fo.visible=!!L.foam&&T>.001;if(L.foam){p.fo.position.y=.12+H;p.fo.scale.y=Math.min(.18,L.foam)}
+  p.dr.visible=!!L.drops&&T>.001;if(L.drops){p.dm.color.set(L.drops);p.dr.scale.y=Math.max(.1,H*.95)}
+  p.st.visible=!!v.strip;if(v.strip)p.stM.color.set(v.strip.col||'#fbfaf5')}
+
+/* ================= racks & tubes ================= */
+const zones={};
+function rackBuild(n=8){const g=new THREE.Group();const m=std(0xe8e2d2,.7);const b=(w,h,d,x,y,z)=>{const q=box(w,h,d,m);q.position.set(x,y,z);g.add(q)};const W=n*.5+.3;
+  b(W,.06,.7,0,.03,0);b(.08,.75,.6,-W/2+.04,.38,0);b(.08,.75,.6,W/2-.04,.38,0);b(W,.05,.12,0,.72,.22);b(W,.05,.12,0,.72,-.22);for(let i=0;i<=n;i++)b(.1,.05,.34,-n*.25+i*.5,.72,0);return g}
+function bigRackBuild(n=2){const g=new THREE.Group();const m=std(0xd8d0bd,.7);const W=n*.8+.3;g.add(at(box(W,.06,.9,m),0,.03,0));g.add(at(box(.08,.9,.8,m),-W/2+.04,.45,0));g.add(at(box(.08,.9,.8,m),W/2-.04,.45,0));
+  const tp=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.8),m);tp.position.y=.86;g.add(tp);return g}
+const TUBES=[];
+CFG.RACKS.forEach((R,i)=>{reg('rack'+i,rackBuild(),{x:R.x,z:R.z,r:.3,h:.75,drag:false,box:[4.3,.08,.7],name:'Пробирка штативі',info:'Пробиркаларды осында қоясыз. Пробирканы алып, керекті жерге сүйреңіз.'});
+  zones['rack'+i]={type:'rack',slots:[...Array(8)].map((_,k)=>V(R.x-1.75+k*.5,0,R.z)),occ:Array(8).fill(null),box:[R.x-2.2,R.x+2.2,R.z-.5,R.z+.5]}});
+for(let i=0;i<CFG.RACKS.length*8;i++){const zi=Math.floor(i/8),zn=zones['rack'+zi],k=i%8;const t=reg('t'+(i+1),tube(i+1),{x:zn.slots[k].x,z:zn.slots[k].z,r:.16,h:1.22,kind:'tube',name:`${i+1}-пробирка`,info:'Пробирка. Түртсеңіз — ішіндегісі мен әрекеттер; ұстағышпен ұстап, спирт шамында қыздыруға болады.',label:String(i+1)});
+  zn.occ[k]=t;t.userData.slot={z:'rack'+zi,k};TUBES.push(t)}
+if(CFG.BIG){const B=CFG.BIG;reg('bigrack',bigRackBuild(B.n),{x:B.x,z:B.z,r:.4,h:.9,drag:false,box:[B.n*.8+.3,.1,.9],name:'Үлкен пробиркаларға арналған штатив',info:'Үлкен пробиркаларды (30 мл) осында қоясыз.'});
+  zones.bigrack={type:'rack',slots:[...Array(B.n)].map((_,k)=>V(B.x-(B.n-1)*.4+k*.8,.0,B.z)),occ:Array(B.n).fill(null),box:[B.x-B.n*.45,B.x+B.n*.45,B.z-.55,B.z+.55]};
+  for(let k=0;k<B.n;k++){const g=tube('Б'+(k+1),32);g.scale.set(1.55,1.18,1.55);const s=zones.bigrack.slots[k];const t=reg('big'+(k+1),g,{x:s.x,z:s.z,r:.24,h:1.44,kind:'tube',name:`Үлкен пробирка Б${k+1} (30 мл)`,info:B.info,label:'Б'+(k+1)});
+   t.userData.big=true;zones.bigrack.occ[k]=t;t.userData.slot={z:'bigrack',k};TUBES.push(t)}}
+
+/* ================= equipment ================= */
+function mkLamp(){const lamp=new THREE.Group();
+ lamp.add(at(new THREE.Mesh(new THREE.SphereGeometry(.36,24,16,0,Math.PI*2,0,Math.PI*.62),GLASS),0,.3,0));lamp.add(at(cyl(.34,.36,.06,GLASS),0,.03,0));
+ const al=cyl(.3,.33,.28,liq(0xbfe3ff,.5));al.position.y=.17;al.renderOrder=1;lamp.add(al);
+ lamp.add(at(cyl(.1,.12,.16,std(0x9aa3ae,.3,.8)),0,.62,0));lamp.add(at(cyl(.03,.03,.1,std(0xf2efe6,.9)),0,.75,0));
+ const cap=new THREE.Group();cap.add(at(cyl(.14,.15,.26,GLASS),0,.13,0));cap.add(at(new THREE.Mesh(new THREE.SphereGeometry(.14,16,8,0,Math.PI*2,0,Math.PI/2),GLASS),0,.26,0));cap.position.y=.56;lamp.add(cap);
+ const fm=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false});
+ const fl=new THREE.Mesh(new THREE.ConeGeometry(.07,.32,16),fm);fl.position.y=.95;fl.visible=false;lamp.add(fl);
+ const fi=new THREE.Mesh(new THREE.ConeGeometry(.035,.16,12),new THREE.MeshBasicMaterial({color:0x6aa8ff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));fi.position.y=.88;fi.visible=false;lamp.add(fi);
+ const pl=new THREE.PointLight(0xffa040,0,4);pl.position.y=1.1;lamp.add(pl);lamp.userData.p={cap,fl,fi,pl};lamp.userData.lit=false;return lamp}
+const lamp=mkLamp(),lamp2=mkLamp();
+reg('lamp',lamp,{x:CFG.LAMP.x,z:CFG.LAMP.z,r:.4,h:.85,kind:'lamp',drag:false,name:'Спирт шамы',info:'Түртіп жағасыз немесе қалпақшамен сөндіресіз. Ұстағыштағы пробирканы жалынның үстіне сүйреп апарсаңыз, ол қызады.',label:'Спирт шамы'});
+zones.lamp={type:'lamp',slots:[V(CFG.LAMP.x,.98,CFG.LAMP.z)],occ:[null]};
+if(CFG.LAMP2){reg('lamp2',lamp2,{x:CFG.LAMP2.x,z:CFG.LAMP2.z,r:.4,h:.85,kind:'lamp',drag:false,name:'Спирт шамы (тартпа шкафта)',info:CFG.LAMP2.info,label:'Спирт шамы'});
+zones.lamp2={type:'lamp',slots:[V(CFG.LAMP2.x,.98,CFG.LAMP2.z)],occ:[null]}}
+const holder=new THREE.Group();
+{const w=std(0xb9874b,.6),m=std(0x9aa3ae,.3,.8);holder.add(at(box(1.1,.07,.09,w),.55,.05,0));holder.add(at(box(1.1,.07,.09,w),.55,.13,0));holder.add(at(box(.08,.12,.3,m),-.04,.09,0));
+ const rg=new THREE.Mesh(new THREE.TorusGeometry(.14,.02,8,20),m);rg.rotation.x=Math.PI/2;rg.position.set(-.13,.09,0);holder.add(rg)}
+reg('holder',holder,{x:CFG.HOLDER.x,z:CFG.HOLDER.z,r:.6,h:.25,box:[1.3,.3,.4],kind:'holder',name:'Пробирка ұстағыш',info:'Пробирканы қыздыру үшін ұстағышты пробиркаға апарыңыз. Ұстағышты алу үшін оны үстелдің бос жеріне сүйреңіз.',label:'Ұстағыш'});
+function pipetteBuild(len,cap,col){const g=new THREE.Group();const gl=cyl(.035,.035,len,12,GLASS);gl.position.y=len/2+.1;g.add(gl);g.add(at(cyl(.008,.035,.12,GLASS,10),0,.06,0));
+  const lm=liq(0xffffff,.8);const lg=new THREE.CylinderGeometry(.027,.027,1,10);lg.translate(0,.5,0);const l=new THREE.Mesh(lg,lm);l.position.y=.1;l.scale.y=.001;l.visible=false;l.renderOrder=1;g.add(l);
+  const mk=new THREE.MeshBasicMaterial({color:0x333333});for(let i=1;i<=5;i++){const t=box(.04,.006,.002,mk);t.position.set(0,.1+len*i/6,.036);g.add(t)}
+  const bu=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),std(col,.5));bu.scale.y=1.4;bu.position.y=len+.22;g.add(bu);
+  g.add(at(cyl(.09,.11,.04,std(0x444444,.5)),0,0.02,0));g.userData.p={l,lm,len};g.userData.cap=cap;g.userData.load=null;return g}
+const PIPS=[{id:'pip1',len:1.1,cap:1,col:0xd33a2c,opts:[.5,1],name:'Пипетка 1 мл',info:'Құтыға немесе ерітіндісі бар ыдысқа апарып, көлемін таңдаңыз (0,5 немесе 1 мл). Содан кейін құятын ыдысқа апарыңыз.'},
+ {id:'pip5',len:1.4,cap:5,col:0x2c6ed3,opts:[1,2,3,5],name:'Пипетка 5 мл',info:'1, 2, 3 немесе 5 мл өлшеп алуға арналған. Құтыға апарып толтырыңыз, содан кейін ыдысқа апарыңыз.'},
+ {id:'pip10',len:1.7,cap:10,col:0x2f9a5b,opts:[5,6,10],name:'Пипетка 10 мл',info:'5, 6 немесе 10 мл өлшеп алуға арналған. Құтыға апарып толтырыңыз, содан кейін ыдысқа апарыңыз.'}];
+if(CFG.PIPOPTS)PIPS.forEach(p=>{const o=CFG.PIPOPTS[p.id];if(o){p.opts=o.opts;if(o.info)p.info=o.info}});
+PIPS.forEach((q,i)=>{const p=reg(q.id,pipetteBuild(q.len,q.cap,q.col),{x:CFG.PIPX+i*.8,z:CFG.PIPZ,r:.2,h:q.len+.35,kind:'pipette',name:q.name,info:q.info,label:q.name});p.userData.opts=q.opts});
+const drp=new THREE.Group();
+{const gl=cyl(.04,.04,.5,12,GLASS);gl.position.y=.35;drp.add(gl);drp.add(at(cyl(.01,.04,.1,GLASS,10),0,.05,0));
+ const lm=liq(0xffffff,.8);const lg=new THREE.CylinderGeometry(.031,.031,1,10);lg.translate(0,.5,0);const l=new THREE.Mesh(lg,lm);l.position.y=.1;l.scale.y=.001;l.visible=false;l.renderOrder=1;drp.add(l);
+ const bu=new THREE.Mesh(new THREE.SphereGeometry(.07,14,10),std(0x1f1f1f,.5));bu.scale.y=1.6;bu.position.y=.68;drp.add(bu);drp.add(at(cyl(.08,.1,.04,std(0x444444,.5)),0,.02,0));
+ drp.userData.p={l,lm,len:.5};drp.userData.cap=1;drp.userData.load=null}
+reg('drp',drp,{x:CFG.PIPX+2.4,z:CFG.PIPZ,r:.18,h:.82,kind:'dropper',name:'Тамызғыш',info:'Кез келген ерітіндіге апарсаңыз, ол толады. Содан кейін ыдысқа немесе қағазға апарып, тамшы санын таңдайсыз.',label:'Тамызғыш'});
+const rod=new THREE.Group();{const r=cyl(.025,.025,1.5,10,GLASS);r.rotation.z=Math.PI/2;r.position.y=.03;rod.add(r)}
+reg('rod',rod,{x:CFG.ROD.x,z:CFG.ROD.z,r:.4,h:.1,box:[1.5,.2,.3],kind:'rod',name:'Шыны таяқша',info:'Пробиркадағы ерітіндіні араластыру үшін таяқшаны пробиркаға апарыңыз.',label:'Шыны таяқша'});
+const swC=document.createElement('canvas');swC.width=256;swC.height=128;const swG=swC.getContext('2d');const swT=new THREE.CanvasTexture(swC);swT.colorSpace=THREE.SRGBColorSpace;
+const sw=new THREE.Group();{sw.add(at(cyl(.32,.32,.1,std(0x2f3a4a,.4,.3),32),0,.05,0));const f=new THREE.Mesh(new THREE.CircleGeometry(.26,32),new THREE.MeshBasicMaterial({map:swT}));f.rotation.x=-Math.PI/2;f.position.y=.105;sw.add(f);sw.add(at(cyl(.05,.05,.08,std(0x9aa3ae,.3,.8)),0,.06,-.35))}
+reg('sw',sw,{x:CFG.SW.x,z:CFG.SW.z,r:.35,h:.15,kind:'sw',name:'Секундомер',info:'Түртіп іске қосасыз немесе тоқтатасыз. Виртуалды уақытты көрсетеді.',label:'Секундомер'});
+const SW={on:false,t:0};function swDraw(){swG.fillStyle='#0d1b14';swG.fillRect(0,0,256,128);swG.fillStyle=SW.on?'#5dff9c':'#b8ffd2';swG.font=`700 54px ${FONT}`;swG.textAlign='center';swG.textBaseline='middle';const m=Math.floor(SW.t),s=Math.floor((SW.t-m)*60);swG.fillText(`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`,128,66);swT.needsUpdate=true}swDraw();
+// water baths
+const BATHS={};
+function mkBath(id,o){const c=document.createElement('canvas');c.width=512;c.height=128;const g2=c.getContext('2d');const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;
+  const g=new THREE.Group();const W=o.w,D=o.d;const m=std(0xdfe3e8,.4,.3);g.add(at(box(W,.7,D,m),0,.35,0));const wt=box(W-.2,.02,D-.2,liq(0x7fb8e8,.75));wt.position.y=.68;g.add(wt);
+  const lid=new THREE.MeshStandardMaterial({color:0xcfd5dc,roughness:.4,metalness:.4});const rows=o.rows||2;for(let i=0;i<rows;i++){const b=box(W-.1,.03,.12,lid);b.position.set(0,.72,-D/2+.33+i*(D-.66)/(Math.max(1,rows-1)));g.add(b)}
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.1,W*.5),.25),new THREE.MeshBasicMaterial({map:tx}));p.position.set(0,.4,D/2+.002);g.add(p);
+  const st=new THREE.Group();const sm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.0,depthWrite:false});for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),sm);s.position.set((Math.random()-.5)*W*.6,.85+i*.12,(Math.random()-.5)*D*.5);st.add(s)}g.add(st);
+  const B={id,on:false,T:20,set:o.set,opts:o.opts,draw(){g2.fillStyle='#0d1b14';g2.fillRect(0,0,512,128);g2.fillStyle=B.on?'#5dff9c':'#6f8a7a';g2.font=`700 56px ${FONT}`;g2.textBaseline='middle';g2.textAlign='left';g2.fillText(`${Math.round(B.T)} °C`,24,66);g2.font=`600 30px ${FONT}`;g2.textAlign='right';g2.fillText(B.on?`→ ${B.set} °C`:'өшірулі',490,66);tx.needsUpdate=true},steam:sm};
+  BATHS[id]=B;B.draw();reg(id,g,{x:o.x,z:o.z,r:Math.min(W,D)/2,h:.75,drag:false,box:[W,.75,D],kind:'bath',name:o.name,info:o.info,label:o.label});
+  const n=o.n,cols=Math.ceil(n/rows);zones[id]={type:'bath',slots:[...Array(n)].map((_,k)=>V(o.x-(cols-1)*o.sp/2+(k%cols)*o.sp,.25,o.z-(rows-1)*.3+Math.floor(k/cols)*.6)),occ:Array(n).fill(null),box:[o.x-W/2,o.x+W/2,o.z-D/2,o.z+D/2]};return B}
+CFG.BATHS.forEach(o=>mkBath(o.id,o));
+const ice=new THREE.Group();
+{const r=.6,h=.9;const w=cyl(r,r*.97,h,GLASS,32,true);w.position.y=h/2;ice.add(w);ice.add(at(cyl(r*.97,r*.97,.02,GLASS),0,.01,0));
+ const wt=cyl(r*.95,r*.93,.6,liq(0xd8ecff,.35));wt.position.y=.31;ice.add(wt);const im=new THREE.MeshPhysicalMaterial({color:0xf4fbff,roughness:.1,transparent:true,opacity:.75});
+ for(let i=0;i<14;i++){const c=box(.16,.14,.16,im);const a=Math.random()*6.28,rr2=.15+Math.random()*.35;c.position.set(Math.cos(a)*rr2,.5+Math.random()*.15,Math.sin(a)*rr2);c.rotation.set(Math.random(),Math.random(),Math.random());ice.add(c)}}
+reg('ice',ice,{x:CFG.ICE.x,z:CFG.ICE.z,r:.65,h:.95,drag:false,kind:'ice',name:'Суық су мен мұз салынған стакан',info:'Пробирканы осында қойсаңыз, ол тез суиды.',label:'Мұзды су'});
+zones.ice={type:'ice',slots:[V(CFG.ICE.x-.2,.2,CFG.ICE.z-.15),V(CFG.ICE.x+.25,.2,CFG.ICE.z),V(CFG.ICE.x-.1,.2,CFG.ICE.z+.25)],occ:[null,null,null],box:[CFG.ICE.x-.7,CFG.ICE.x+.7,CFG.ICE.z-.7,CFG.ICE.z+.7]};
+const waste=new THREE.Group();{waste.add(at(cyl(.5,.42,.8,std(0x6f7c8c,.5,.3),28,true),0,.4,0));waste.add(at(cyl(.42,.42,.02,std(0x3a4350,.6)),0,.05,0));waste.add(band(.505,.3,['Қалдық ыдысы'],.45,'#f6d365'))}
+reg('waste',waste,{x:CFG.WASTE.x,z:CFG.WASTE.z,r:.55,h:.85,drag:false,kind:'waste',name:'Қалдық ыдысы',info:'Пробирканы, пипетканы немесе қағазды осында апарсаңыз, ол босатылып, жуылады.',label:'Қалдық ыдысы'});
+
+/* ================= fume hood ================= */
+const HOOD=CFG.HOOD;
+if(HOOD){const g=new THREE.Group();const fr=std(0xe8ebef,.5,.2);const W=HOOD.x1-HOOD.x0,D=HOOD.z1-HOOD.z0,cx=(HOOD.x0+HOOD.x1)/2,cz=(HOOD.z0+HOOD.z1)/2,H=2.7;
+ g.add(at(box(W,H,.08,fr),cx,H/2,HOOD.z0+.04));g.add(at(box(.08,H,D,fr),HOOD.x0+.04,H/2,cz));g.add(at(box(.08,H,D,fr),HOOD.x1-.04,H/2,cz));g.add(at(box(W,.12,D,fr),cx,H,cz));
+ g.add(at(box(W-.1,.02,D-.1,std(0xcfd6dd,.6)),cx,.012,cz));
+ const sash=box(W-.16,.4,.03,new THREE.MeshPhysicalMaterial({color:0xcfe3f5,transparent:true,opacity:.2,roughness:.05,depthWrite:false}));sash.position.set(cx,H-.24,HOOD.z1);g.add(sash);
+ const lt=new THREE.PointLight(0xffffff,.5,6);lt.position.set(cx,H-.3,cz);g.add(lt);g.traverse(m=>{if(m.isMesh)m.receiveShadow=true});scene.add(g);
+ const s=makeLabel('Тартпа шкаф');s.position.set(cx,H+.15,cz);labels.push(s);scene.add(s)}
+const inHood=o=>{if(!HOOD)return false;const p=wp(o);return p.x>HOOD.x0&&p.x<HOOD.x1&&p.z>HOOD.z0&&p.z<HOOD.z1+.15};
+if(HOOD){const HN=CFG.HRACK.n||4,HW=(HN-1)*.5;reg('hrack',rackBuild(HN),{x:CFG.HRACK.x,z:CFG.HRACK.z,r:.3,h:.75,drag:false,box:[HW+.8,.08,.7],name:'Пробирка штативі (тартпа шкафта)',info:CFG.HRACK.info});
+zones.hrack={type:'rack',slots:[...Array(HN)].map((_,k)=>V(CFG.HRACK.x-HW/2+k*.5,0,CFG.HRACK.z)),occ:Array(HN).fill(null),box:[CFG.HRACK.x-HW/2-.45,CFG.HRACK.x+HW/2+.45,CFG.HRACK.z-.45,CFG.HRACK.z+.45]}}
+
+/* ================= bottles & jars ================= */
+function regBottle(sub,lines,x,z,type,extra={}){const dropper=type==='drop';const g=bottle(sub,lines,{dropper,r:dropper?.2:.24,h:dropper?.6:.72,...extra});
+  const h=dropper?.6*1.6:.72*1.4;const b=reg('b_'+sub,g,{x,z,r:dropper?.24:.28,h,kind:'bottle',name:SUB[sub].n,info:(CFG.INFO_B[sub]||'')+(dropper?' Құтыда тамызғыш бар: ыдысқа тікелей апарып тамызасыз.':' Мл өлшеу үшін пипетканы құтыға апарыңыз.'),label:CFG.SHORT[sub]||SUB[sub].n,ly:h});
+  b.userData.sub=sub;b.userData.btype=dropper?'drop':'ml';return b}
+function regJar(sub,lines,x,z,col){const g=jarBuild(lines,col);return reg('j_'+sub,g,{x,z,r:.3,h:.62,kind:'jar',name:SUB[sub].n,info:(CFG.INFO_B[sub]||'')+' Банканы пробиркаға апарсаңыз, шпательмен бір порция салынады.',label:CFG.SHORT[sub]||SUB[sub].n,ly:.62}),items['j_'+sub].userData.sub=sub,items['j_'+sub]}
+
+/* ================= lab 5: reagents on the table ================= */
+document.querySelector('[data-cam=work]').insertAdjacentHTML('afterend','<button class="btn" data-cam="titr">Титрлеу</button>');
+[['diazo',['Диазо-','реактив']],['soda',['Na₂CO₃','10%']],['ext',['Тағам','сығындысы']],['oxal',['Қымыздық','қыш. 1%']],['water',['H₂O','дистилденген']],['dcp',['ДХФИФ','T=0,088']]].forEach(([s,l],i)=>regBottle(s,l,-3.9+i*.66,-4.4,'ml'));
+[['thia',['Тиамин','B₁ 5%']],['ribo',['Рибофлавин','B₂']],['pyr',['Пиридоксин','B₆ 5%']],['fe5',['FeCl₃','5%']],['nic',['Никотин','қыш. PP']],['naac',['CH₃COONa','10%']],['cuac',['Cu(CH₃COO)₂','5%']],['jus',['Шырын','сүзілген']],['k3fe',['K₃[Fe(CN)₆]','5%']],['fe1',['FeCl₃','1%']],['toco',['Токоферол','E 0,1%']]].forEach(([s,l],i)=>regBottle(s,l,-3.9+i*.62,-3.35,'drop'));
+// hood
+regBottle('hcl2',['HCl','сұйылт.'],-9.45,-4.45,'drop');
+regBottle('sbcl3',['SbCl₃','CHCl₃-да'],-8.83,-4.45,'drop',{amber:true});
+regBottle('anil',['Анилин','реактиві'],-8.21,-4.45,'drop',{amber:true});
+regBottle('fish',['Балық','майы'],-7.59,-4.45,'drop',{amber:true});
+regBottle('vitd',['D витамині','майда'],-6.97,-4.45,'drop',{amber:true});
+regJar('zn',['Мырыш'],-5.05,-2.75,0x8a9096);
+
+/* ---- drying cabinet ---- */
+const dryer=new THREE.Group();{const m=std(0xe4e8ee,.45,.2);dryer.add(at(box(1.4,1.1,1.0,m),0,.55,0));dryer.add(at(box(1.2,.8,.02,new THREE.MeshPhysicalMaterial({color:0xcfe3f5,transparent:true,opacity:.35,roughness:.05})),0,.6,.51));
+ const sc=canvasTex(256,64,(g,w,h)=>{g.fillStyle='#0d1b14';g.fillRect(0,0,w,h);g.fillStyle='#ffb35d';g.font=`700 34px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('105 °C',w/2,h/2+2)});dryer.add(at(new THREE.Mesh(new THREE.PlaneGeometry(.5,.12),new THREE.MeshBasicMaterial({map:sc})),.35,1.0,.505))}
+reg('dryer',dryer,{x:7.3,z:3.5,r:.7,h:1.1,box:[1.4,1.1,1.0],drag:false,kind:'dryer',name:'Кептіргіш шкаф',info:'Жуылған (ылғалды) бос пробирканы осында апарсаңыз, ол кептіріледі. Карр–Прайс және анилин реакциялары үшін пробирка құрғақ болуы керек.',label:'Кептіргіш шкаф'});
+
+/* ---- burette on a stand ---- */
+const BUR={cap:25,vol:0,used:0,flask:null,fill:false};
+const burC=document.createElement('canvas');burC.width=64;burC.height=1024;const burG=burC.getContext('2d');const burT=new THREE.CanvasTexture(burC);burT.colorSpace=THREE.SRGBColorSpace;
+function burDraw(){burG.clearRect(0,0,64,1024);burG.fillStyle='rgba(255,255,255,.55)';burG.fillRect(0,20,64,980);const top=40,H=940;const lev=BUR.vol>0?top+H*(1-BUR.vol/BUR.cap):top+H;
+  if(BUR.vol>0){burG.fillStyle='rgba(47,79,208,.9)';burG.fillRect(4,lev,26,top+H-lev)}
+  burG.strokeStyle='#0d1424';burG.fillStyle='#0d1424';burG.font=`800 30px ${FONT}`;burG.textAlign='left';
+  for(let ml=0;ml<=25;ml++){const y=top+H*ml/25;burG.lineWidth=ml%5===0?4:2;burG.beginPath();burG.moveTo(0,y);burG.lineTo(ml%5===0?30:18,y);burG.stroke();if(ml%5===0)burG.fillText(String(ml),31,y+11)}
+  burT.needsUpdate=true;if(typeof rdDraw==='function')rdDraw()}
+const rdC=document.createElement('canvas');rdC.width=512;rdC.height=150;const rdG=rdC.getContext('2d');const rdT=new THREE.CanvasTexture(rdC);rdT.colorSpace=THREE.SRGBColorSpace;
+function rdDraw(){rdG.clearRect(0,0,512,150);rdG.fillStyle='rgba(13,27,20,.92)';rdG.beginPath();rdG.roundRect(4,4,504,142,22);rdG.fill();rdG.fillStyle='#b8ffd2';rdG.font=`700 40px ${FONT}`;rdG.textAlign='center';rdG.fillText('Бюретка: '+fmt(BUR.vol,2)+' мл',256,62);rdG.fillStyle='#5dff9c';rdG.fillText('Жұмсалды: '+fmt(BUR.used,2)+' мл',256,120);rdT.needsUpdate=true}
+const stand=new THREE.Group();
+{const m=std(0x3a4350,.5,.4);stand.add(at(box(1.0,.06,.7,std(0x2a2f38,.6,.3)),0,.03,0));stand.add(at(cyl(.035,.035,3.6,m,12),-.32,1.8,-.2));
+ const cl=at(box(.5,.06,.06,std(0x8d96a3,.3,.6)),-.1,3.0,-.2);stand.add(cl);const cl2=at(box(.5,.06,.06,std(0x8d96a3,.3,.6)),-.1,1.6,-.2);stand.add(cl2);
+ const tubeG=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,2.4,18,1,true),GLASS);tubeG.position.set(.12,2.35,-.2);stand.add(tubeG);
+ const scale=new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,2.25,18,1,true,-Math.PI*.6,Math.PI*1.2),new THREE.MeshBasicMaterial({map:burT,transparent:true,side:THREE.DoubleSide,depthWrite:false}));scale.position.set(.12,2.37,-.2);stand.add(scale);
+ stand.add(at(cyl(.085,.014,.25,GLASS,14),.12,1.05,-.2));const rd=new THREE.Sprite(new THREE.SpriteMaterial({map:rdT,depthTest:false,transparent:true}));rd.scale.set(1.5,.45,1);rd.position.set(1.0,2.2,-.2);rd.renderOrder=20;stand.add(rd);const sc=at(box(.16,.04,.04,std(0x1f6fd0,.4)),.12,1.0,-.2);stand.add(sc);
+ const dropM=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),new THREE.MeshStandardMaterial({color:0x2f4fd0}));dropM.position.set(.12,.88,-.2);dropM.visible=false;stand.add(dropM);stand.userData.drop=dropM;
+ const lab=makeLabel?null:null}
+burDraw();
+reg('burette',stand,{x:4.6,z:-3.0,r:.45,h:3.6,box:[1.0,3.6,.7],drag:false,kind:'burette',name:'Бюретка (25 мл) штативте',info:'ДХФИФ құтысын бюреткаға апарсаңыз, бюретка 0 белгісіне дейін толтырылады. Титрлеу колбасын бюретканың астына апарыңыз. Бюретканы түртіп, титрантты тамшылатып немесе 0,1–1 мл-ден қосасыз.',label:'Бюретка',ly:3.7});
+
+/* ---- conical titration flasks ---- */
+const FLASKS=[];
+function flaskBuild(n){const g=new THREE.Group();const glass=new THREE.Mesh(new THREE.CylinderGeometry(.11,.4,.62,28,1,true),GLASS);glass.position.y=.31;g.add(glass);
+  g.add(at(cyl(.11,.11,.22,GLASS,20,true),0,.73,0));g.add(at(cyl(.4,.4,.01,GLASS,28),0,.005,0));
+  const lm=new THREE.MeshPhysicalMaterial({color:0xf3e6c8,transparent:true,opacity:.5,roughness:.1,depthWrite:false});const liqM=new THREE.Mesh(new THREE.CylinderGeometry(.2,.38,1,26),lm);liqM.geometry.translate(0,.5,0);liqM.position.y=.012;liqM.visible=false;liqM.renderOrder=2;g.add(liqM);
+  const lb=canvasTex(128,64,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#14213d';c.font=`700 40px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('К'+n,w/2,h/2+2)});
+  const l=new THREE.Mesh(new THREE.PlaneGeometry(.22,.11),new THREE.MeshBasicMaterial({map:lb}));l.position.set(0,.2,.33);l.rotation.x=-.4;g.add(l);
+  g.userData.p={liqM,lm};g.userData.v=mkV();g.userData.cap=100;return g}
+[[2.9,-1.55],[3.65,-1.55],[4.4,-1.55]].forEach(([x,z],i)=>{const f=flaskBuild(i+1);reg('fl'+(i+1),f,{x,z,r:.42,h:.85,kind:'flask',name:`Титрлеу колбасы К${i+1}`,info:'Конустық колба: тағам сығындысының 10,00 мл-ін 10 мл пипеткамен құйыңыз, содан кейін колбаны бюретканың астына қойыңыз.',label:'К'+(i+1)});FLASKS.push(f)});
+
+/* ================= lab 5: chemistry ================= */
+function look(v){const T=tot(v);const L={col:'#ffffff',a:.3,txt:[],ppt:null,flakes:null};if(T<=0){L.txt.push('Бос');return L}
+  let r=0,g=0,b=0,a=0,TL=0;for(const k in v.c){if(SUB[k].solid)continue;const c=colorOf(SUB[k].c),w=v.c[k];r+=c.r*w;g+=c.g*w;b+=c.b*w;a+=SUB[k].a*w;TL+=w}if(TL>0){L.col='#'+new THREE.Color(r/TL,g/TL,b/TL).getHexString();L.a=Math.min(.95,a/TL)}
+  const e=env(v),set=o=>Object.assign(L,o);
+  if(ml(v,'zn')>0){L.crys='#8a9096';if(e==='acid')L.drops='#ffffff'}
+  // B1 thiamine + diazo reagent
+  if(ml(v,'diazo')>0){if(has(v,'b1')){if(e==='strong'||e==='alk')return set({col:'#e8742a',a:.8,txt:['қызғылт сары-қызыл түс — тиаминнің диазотуындысы түзілді']});L.txt.push('Сілтілік орта керек: 10 % Na₂CO₃ ерітіндісін қосыңыз.');return L}
+    if(e==='strong'||e==='alk')return set({col:'#f0e29a',a:.45,txt:['әлсіз сары түс (тиаминсіз бақылау)']})}
+  // B2 riboflavin + Zn/HCl
+  if(has(v,'b2')){if(ml(v,'zn')>0&&e==='acid'){const t=v.rT;if(t<.3)L.txt.push('сутек көпіршіктері бөлінуде; түсі сары');else if(t<2.5)set({col:'#f08aa0',a:.6}),L.txt.push('қызғылт түс (аралық өнім — родофлавин)');else set({col:'#f5f3ee',a:.25}),L.txt.push('түссізденді (лейкофлавин)');return L}
+    L.txt.push(ml(v,'hcl2')>0?'сары түс; мырыш түйіршігін салыңыз':'рибофлавиннің сары түсі');return L}
+  // B6 pyridoxine + FeCl3
+  if(has(v,'b6')&&has(v,'fe'))return set({col:'#c0392b',a:.82,txt:['қызыл түс — пиридоксиннің Fe³⁺-пен кешені']});
+  // PP nicotinic acid + copper acetate
+  if(has(v,'pp')&&has(v,'cu')){if(v.ppT>=.5){const ok=ml(v,'naac')>0;return set(ok?{col:'#7fb4ea',a:.55,ppt:'#2f6fd0',pptAmt:.8,txt:['көк тұнба — мыс никотинаты түзілді']}:{col:'#9cc6ea',a:.5,ppt:'#5c90d8',pptAmt:.25,txt:['әлсіз көгілдір тұнба: никотин қышқылын алдымен натрий ацетатымен әлсіз бейтараптау керек']})}
+    return set({col:'#8fcbe6',a:.5,txt:['көгілдір ерітінді; абайлап қыздырыңыз']})}
+  // C ascorbic acid + ferricyanide + FeCl3
+  if(has(v,'fcy')&&has(v,'fe')&&!has(v,'b6')){if(has(v,'vc')){const t=G-v.cT;return t>.4?set({col:'#2e5fa8',a:.85,ppt:'#1d3f8a',pptAmt:.7,txt:['көк тұнба (берлин көгі) — аскорбин қышқылы бар']}):set({col:'#3a8a8a',a:.75,txt:['көк-жасыл түс пайда болды']})}
+    return set({col:'#8a8a3a',a:.6,txt:['қоңыр-жасыл түс, көк түс жоқ — тотықсыздандырғыш жоқ']})}
+  // A retinol + SbCl3
+  if(ml(v,'sbcl3')>0&&has(v,'oil')){if(v.wetA)return set({col:'#f4f4f0',a:.9,flakes:'#ffffff',txt:['ақ лайлану: пробирка ылғалды, SbCl₃ сумен гидролизденді. Құрғақ пробиркада қайталаңыз.']});
+    if(!has(v,'va'))return set({col:'#efe6c8',a:.5,txt:['көк түс жоқ']});const t=G-v.aT;return t<1.2?set({col:'#2a4fd0',a:.85,txt:['көк түс (Карр–Прайс реакциясы оң)']}):set({col:'#a0306a',a:.8,txt:['көк түс тұрақсыз: күлгін-қызыл түске ауысты']})}
+  // D vitamin + aniline reagent
+  if(ml(v,'anil')>0&&has(v,'oil')){if(v.dT>=1&&has(v,'vd'))return set({col:'#c0392b',a:.85,txt:['қызыл түс — D витамині бар']});if(v.dT>0)return set({col:'#7fa64a',a:.7,txt:['жасыл түс; қыздыруды жалғастырыңыз']});return set({col:'#efe0a0',a:.7,txt:['сары эмульсия; тартпа шкафтағы су моншасында абайлап қыздырыңыз']})}
+  // E tocopherol + FeCl3
+  if(has(v,'ve')&&has(v,'fe')){const t=G-v.eT;return t>.2?set({col:'#b83a2a',a:.8,txt:['қызыл реңк — токоферол Fe³⁺-ті тотықсыздандырды']}):set({col:'#e0a050',a:.6,txt:['түс өзгеруде…']})}
+  if(has(v,'oil'))L.txt.push('майлы сұйықтық');
+  if(!L.txt.length)L.txt.push('мөлдір ерітінді');return L}
+function tagFrom(src,dst){}
+function labAfter(t,v,meta){const a=meta.added;
+  if(a==='sbcl3'&&v.aT<0){v.aT=G;v.wetA=!!v.wet}
+  if((a==='fe5'||a==='fe1')&&has(v,'ve')&&v.eT<0)v.eT=G;if((a==='fe1'||a==='k3fe'||a==='jus')&&has(v,'fcy')&&has(v,'fe')&&v.cT<0)v.cT=G}
+function labShake(t,v){}
+function labSimVessel(v,dt,loc,t){if(has(v,'b2')&&ml(v,'zn')>0&&env(v)==='acid')v.rT+=dt;
+  if(ml(v,'anil')>0&&has(v,'oil')&&v.T>=70)v.dT+=dt;
+  if(has(v,'pp')&&has(v,'cu')&&v.T>=70)v.ppT+=dt;
+  if(has(v,'fcy')&&v.T>50&&!v.fw){v.fw=1;toast('Феррицианид бар қоспаны қыздыруға болмайды.','warn')}}
+/* ---- titration ---- */
+const flaskOf=o=>FLASKS.includes(o);
+function fState(v){const asc=P(v,'asc'),d=ml(v,'dcp');return {asc,d,ex:d-asc/TITR}}
+const FC0=new THREE.Color('#f3e6c8'),FPK=new THREE.Color('#e86aa8'),FBL=new THREE.Color('#6f86e8');
+function flaskLook(v){const T=tot(v),s=fState(v);if(T<=0)return {col:FC0,a:.4,txt:'Бос'};
+  if(s.d<=0)return {col:FC0,a:.45,txt:'тағам сығындысы (ашық сары)'};
+  if(s.ex<=0){const fl=G-v.flash<.03;return {col:fl?FBL:FC0,a:.5,txt:fl?'ДХФИФ тамшысы түссізденуде…':'ДХФИФ түссізденді (аскорбин қышқылы әлі бар)'}}
+  const k=Math.min(1,s.ex/.3);return {col:FC0.clone().lerp(FPK,.35+.65*k),a:.5+.3*k,txt:s.ex<.15?'әлсіз қызғылт түс (эквиваленттік нүкте)':'қызғылт түс тым қанық — титрант артық құйылды'}}
+function labSim(dt){for(const f of FLASKS){const v=vOf(f),p=f.userData.p,T=tot(v);p.liqM.visible=T>0;if(T>0){p.liqM.scale.y=Math.min(.6,.02+T*.012);const L=flaskLook(v);p.lm.color.copy(L.col);p.lm.opacity=L.a}
+    const s=fState(v);if(s.d>0&&s.ex>0)v.pinkT+=dt;else v.pinkT=0;
+    if(s.d>0&&s.ex>0&&v.pinkT>=.25&&!v.recd.ti){v.recd.ti=1;if(s.ex>=.3){log(`${NM(f)}: титрант артық құйылды (қызғылт түс тым қанық). Колбаны жуып, титрлеуді қайталаңыз.`);toast('Титрант артық құйылды — титрлеуді қайталаңыз.','warn')}
+      else{const V1=ml(v,'ext'),n=['ti1','ti2','ti3'].find(k=>!RES[k]);if(V1<=0){log('Колбада тағам сығындысы жоқ.');continue}
+        if(n){const Vt=Math.round(s.d*100)/100;rec(n,`${NM(f)}: ${fmt(V1,2)} мл сығынды ${fmt(Vt,2)} мл ДХФИФ-пен 15 с сақталатын әлсіз қызғылт түске дейін титрленді.`,'+',{cell:fmt(Vt,2),V:Vt,V1})}else log('Үш параллель титрлеу орындалды.')}}}}
+function labTick(){}
+function labInfo(v){let s='';if(v.dT>0)s+=`<br>Су моншасында қыздырылды: ${fmt(v.dT,1)} мин`;if(v.wet)s+='<br>Пробирка ылғалды';return s}
+function labInfoObj(o){const k=o.userData.kind;if(k==='burette')return `Бюреткада: <b>${fmt(BUR.vol,2)} мл</b> · жұмсалды: <b>${fmt(BUR.used,2)} мл</b>${BUR.flask?`<br>Астында: ${NM(BUR.flask)}`:'<br>Астында колба жоқ'}`;
+  if(k==='flask'){const v=vOf(o);if(tot(v)<=0)return '<b>Бос</b>'+(v.wet?' (жуылған)':'');return `${contentsText(v)}<br><b>${flaskLook(v).txt}</b>`}return ''}
+async function titrate(x){if(BUR.vol<=0){toast('Бюретка бос: ДХФИФ құтысын бюреткаға апарыңыз.','warn');return}if(!BUR.flask){toast('Алдымен титрлеу колбасын бюретканың астына қойыңыз.','warn');return}
+  const amt=Math.min(x,BUR.vol);BUR.vol-=amt;BUR.used+=amt;burDraw();const d=items.burette.userData.drop;d.visible=true;d.position.y=.88;await tween(.25,k=>d.position.y=.88-k*.55);d.visible=false;
+  const v=vOf(BUR.flask);addTo(BUR.flask,{dcp:amt},{added:'dcp'});v.flash=G;refreshInfo()}
+function labActs(o,acts){if(o.userData.kind==='burette'){[['1 тамшы',.05],['0,1 мл',.1],['0,5 мл',.5],['1 мл',1]].forEach(([l,x])=>acts.push([l,()=>titrate(x)]))}
+  if(o.userData.kind==='flask')acts.push(['Шайқау (араластыру)',()=>{shakeAnim(o);toast(`${NM(o)} араластырылды.`)}])}
+function labDetach(o){if(BUR.flask===o)BUR.flask=null}
+function labRule(s,t){const sk=s.userData.kind,tk=t.userData.kind;
+  if(sk==='tube'&&tk==='dryer'){const v=vOf(s);if(tot(v)>0)return NO('Алдымен пробирканы босатып, жуыңыз (қалдық ыдысына апарыңыз).');return OK(async()=>{await dipAnim(s,t,.6,.4);v.wet=false;toast(`${NM(s)} кептірілді.`,'ok');log(`${NM(s)} кептіргіш шкафта кептірілді.`);await restore(s,s.userData.ret)})}
+  if(sk==='tube'&&tk==='lamp'&&(ml(vOf(s),'anil')>0||ml(vOf(s),'sbcl3')>0))return NO('Анилин реактиві мен SbCl₃ (хлороформ) бар қоспаны ашық жалында қыздыруға болмайды: тартпа шкафтағы су моншасын қолданыңыз.');
+  if(tk==='dryer')return NO('Кептіргіш шкафқа тек бос жуылған пробиркаларды апарады.');
+  if(sk==='bottle'&&s.userData.sub==='dcp'&&tk==='burette')return OK(async()=>{await pourAnim(s,t,{color:SUB.dcp.c,target:wp(t).add(V(.12,3.6,-.2))});BUR.vol=BUR.cap;BUR.used=0;burDraw();log('Бюретка ДХФИФ ерітіндісімен 0 белгісіне дейін толтырылды.');toast('Бюретка толтырылды: санақ 0,00 мл.','ok')});
+  if(sk==='flask'&&tk==='burette'){if(BUR.flask)return NO('Бюретканың астында басқа колба тұр.');return OK(async()=>{await place(s,t,V(.12,.06,-.2));BUR.flask=s;toast(BUR.vol>0?'Колба бюретканың астына қойылды. Бюретканы түртіп, титрлеңіз.':'Колба қойылды. Бюретканы ДХФИФ-пен толтырыңыз.')})}
+  if(sk==='flask'&&tk==='waste')return OK(async()=>{await dipAnim(s,t,.3,.3);clean(vOf(s));log(`${NM(s)} жуылды.`)});
+  if((sk==='pipette'||sk==='dropper')&&s.userData.load&&tk==='flask'){const L=s.userData.load;return OK(async()=>{await dipAnim(s,t,.6,.3);addTo(t,L.v.c,{src:L.v,T:L.v.T});setLoad(s,null);toast(`${NM(t)}ға құйылды.`)})}
+  if(sk==='bottle'&&tk==='flask')return NO(s.userData.sub==='dcp'?'ДХФИФ бюреткадан құйылады: құтыны бюреткаға апарыңыз.':'Ерітіндіні пипеткамен өлшеп құйыңыз.');
+  if(tk==='flask'||sk==='flask')return NO('Титрлеу колбасына сығындыны пипеткамен құяды, колбаны бюретканың астына қояды.');
+  if(tk==='burette'||sk==='burette')return NO('Бюретканы ДХФИФ құтысымен толтырады, астына титрлеу колбасын қояды.');
+  return undefined}
+function labPutGuard(o,zn){return null}
+
+/* ================= lab 5: results ================= */
+function checkResults(v,t){if(!t)return;const R=v.recd,e=env(v);
+  const R1=(k,txt,cell)=>{if(!R[k]){R[k]=1;rec(k,txt,'+',{cell})}};
+  if(ml(v,'diazo')>0&&has(v,'b1')&&(e==='strong'||e==='alk'))R1('b1','B₁: тиамин сілтілік ортада диазореактивпен қызғылт сары-қызыл түс берді.','қызғылт сары-қызыл түс');
+  if(has(v,'b2')&&ml(v,'zn')>0&&v.rT>=.3&&v.rT<2.5&&!R.b2p){R.b2p=1;log('B₂: рибофлавин ерітіндісі қызғылт түске боялды (родофлавин).')}
+  if(has(v,'b2')&&ml(v,'zn')>0&&v.rT>=2.5)R1('b2','B₂: мырыш пен HCl әсерінен рибофлавин ерітіндісі сарыдан қызғылтқа, содан кейін түссіз күйге ауысты.','сары → қызғылт → түссіз');
+  if(has(v,'b6')&&has(v,'fe'))R1('b6','B₆: пиридоксин FeCl₃-пен қызыл түс берді.','қызыл түс');
+  if(has(v,'pp')&&has(v,'cu')&&v.ppT>=.5&&ml(v,'naac')>0)R1('pp','PP: әлсіз бейтараптанған никотин қышқылы мыс(II) ацетатымен қыздырғанда көк тұнба түзді.','көк тұнба');
+  if(has(v,'fcy')&&has(v,'fe')&&has(v,'vc')&&!has(v,'b6')&&G-v.cT>.4)R1('c','C: шырын + K₃[Fe(CN)₆] + FeCl₃ — көк-жасыл түс, кейін көк тұнба (берлин көгі).','көк-жасыл түс, көк тұнба');
+  if(ml(v,'sbcl3')>0&&has(v,'va')&&!v.wetA)R1('a','A: құрғақ пробиркада балық майы SbCl₃-пен бірден көк түс берді (тұрақсыз).','көк түс (тұрақсыз)');
+  if(ml(v,'sbcl3')>0&&v.wetA&&!R.aw){R.aw=1;log('A: ылғалды пробиркада SbCl₃ гидролизденіп, ақ лайлану берді — реакцияны құрғақ пробиркада қайталаңыз.')}
+  if(ml(v,'anil')>0&&has(v,'vd')&&v.dT>=1)R1('d','D: майлы үлгі анилин реактивімен су моншасында қыздырғанда қызыл түс берді.','қызыл түс');
+  if(has(v,'ve')&&has(v,'fe')&&G-v.eT>.2)R1('e','E: токоферол FeCl₃-пен қызыл реңк берді.','қызыл реңк')}
+
+/* ================= lab 5: checklist ================= */
+const QUAL=[['b1','Тиамин (B₁)','диазореактив, Na₂CO₃'],['b2','Рибофлавин (B₂)','Zn + HCl'],['b6','Пиридоксин (B₆)','FeCl₃ 5 %'],['pp','Никотин қышқылы (PP)','Cu(CH₃COO)₂'],['c','Аскорбин қышқылы (C)','K₃[Fe(CN)₆] + FeCl₃'],['a','Ретинол (A)','SbCl₃ (Карр–Прайс)'],['d','D витамині','анилин реактиві'],['e','Токоферол (E)','FeCl₃ 5 %']];
+const EXS=[
+ {g:'1–4. Суда еритін В тобы витаминдері',id:'e1',t:'1. Тиаминге (B₁) диазореакция',s:'қызғылт сары-қызыл',done:()=>RES.b1,h:'Пробиркаға 1 мл диазореактив (1 мл пипетка), 4–5 тамшы тиамин және 1 мл 10 % Na₂CO₃ қосыңыз, шайқаңыз.'},
+ {id:'e2',t:'2. Рибофлавинге (B₂) тотықсыздану реакциясы',s:'тартпа шкафта',done:()=>RES.b2,h:'Пробирканы тартпа шкафтағы штативке қойыңыз. 10 тамшы рибофлавинге (8 + 2) 5 тамшы сұйылтылған HCl қосып, мырыш түйіршігін салыңыз. Түстің сарыдан қызғылтқа, кейін түссізге ауысуын бақылаңыз.'},
+ {id:'e3',t:'3. Пиридоксинге (B₆) реакция',s:'FeCl₃',done:()=>RES.b6,h:'5 тамшы пиридоксинге 1 тамшы 5 % FeCl₃ қосыңыз.'},
+ {id:'e4',t:'4. Никотин қышқылына (PP) реакция',s:'мыс(II) ацетаты',done:()=>RES.pp,h:'5 тамшы никотин қышқылына 2–3 тамшы натрий ацетатын қосып (әлсіз бейтараптау), тең көлемде (5 тамшы) мыс(II) ацетатын қосыңыз. Ұстағышпен спирт шамында абайлап қыздырыңыз.'},
+ {g:'5. Аскорбин қышқылы',id:'e5',t:'5. Аскорбин қышқылына (C) реакция',s:'берлин көгі',done:()=>RES.c,h:'5 тамшы сүзілген шырынға 1 тамшы K₃[Fe(CN)₆] және 1 тамшы 1 % FeCl₃ қосыңыз. Қоспаны қыздырмаңыз.'},
+ {g:'6–8. Майда еритін витаминдер',id:'e6',t:'6. Ретинолға (A) Карр–Прайс реакциясы',s:'құрғақ пробирка, тартпа шкаф',done:()=>RES.a,h:'Құрғақ пробирканы тартпа шкафқа апарып, 2–3 тамшы балық майын және 5–6 тамшы SbCl₃ реактивін қосыңыз. Жуылған пробирканы алдымен кептіргіш шкафта кептіріңіз.'},
+ {id:'e7',t:'7. D витаминіне анилин реакциясы',s:'су моншасы, ашық жалынсыз',done:()=>RES.d,h:'Құрғақ пробирканы тартпа шкафқа апарып, 2 тамшы балық майы (немесе D витаминінің майлы ерітіндісі) және 10 тамшы анилин реактивін қосыңыз. Тартпа шкафтағы су моншасын қосып, пробирканы соған қойыңыз.'},
+ {id:'e8',t:'8. Токоферолға (E) реакция',s:'FeCl₃',done:()=>RES.e,h:'5 тамшы токоферол ерітіндісіне 4–5 тамшы 5 % FeCl₃ қосыңыз.'},
+ {g:'9. С витаминін титрлеу әдісімен анықтау',id:'e9',t:'Үш параллель титрлеу',s:'ДХФИФ, 15 с сақталатын қызғылт түс',done:()=>RES.ti1&&RES.ti2&&RES.ti3,h:'ДХФИФ құтысын бюреткаға апарып, бюретканы толтырыңыз. 10 мл пипеткамен тағам сығындысының 10,00 мл-ін К1 колбасына құйып (қажет болса 1 % қымыздық қышқылын қосыңыз), колбаны бюретканың астына қойыңыз. Бюретканы түртіп, алдымен 1 мл-ден, эквиваленттік нүктеге жақындағанда 1 тамшыдан қосыңыз. 15 с сақталатын әлсіз қызғылт түс — соңғы нүкте. Әр титрлеуден бұрын бюретканы қайта толтырыңыз; К2 және К3 колбаларымен қайталаңыз.'}];
+function renderRes(){const c=k=>RES[k]?RES[k].cell:'—';
+  let h='<h4 class="tt">1-кесте. Витаминдерге сапалық реакциялар</h4><table class="rt"><tr><th>№</th><th>Витамин</th><th>Негізгі реактив</th><th>Бақыланған белгі</th><th>Қорытынды</th></tr>'+QUAL.map((q,i)=>`<tr><td>${i+1}</td><td>${q[1]}</td><td>${q[2]}</td><td>${c(q[0])}</td><td>${RES[q[0]]?'витамин бар':'—'}</td></tr>`).join('')+'</table>';
+  const Vs=['ti1','ti2','ti3'].filter(k=>RES[k]).map(k=>RES[k].V);
+  h+='<h4 class="tt">2-кесте. С витаминін титрлеу</h4><table class="rt"><tr><th>Титрлеу</th><th>V₁ (сығынды), мл</th><th>V (ДХФИФ), мл</th></tr>'+['ti1','ti2','ti3'].map((k,i)=>`<tr><td>${i+1}</td><td>${RES[k]?fmt(RES[k].V1,2):'—'}</td><td>${c(k)}</td></tr>`).join('')+'</table>';
+  if(Vs.length===3){const V=Vs.reduce((a,b)=>a+b,0)/3,V1=RES.ti1.V1,X=V*TITR*50*100/(V1*10);
+    h+=`<p class="note" style="font-size:12.5px;color:#5a6579">Орташа көлем: V = ${fmt(V,2)} мл. X = (V × T × V₀ × 100)/(V₁ × m) = (${fmt(V,2)} × 0,088 × 50 × 100)/(${fmt(V1,2)} × 10) = <b>${fmt(X,1)} мг / 100 г</b>.</p>`}
+  $('#res').innerHTML=h}
+window.__l5={BUR,titrate,FLASKS};
+
+
+/* ================= animation core ================= */
+const tweens=[];
+function tween(dur,fn){if(window.__fast){fn(1);return Promise.resolve()}return new Promise(res=>tweens.push({t:0,dur,fn,res}))}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;const wait=s=>tween(s,()=>{});
+function save(o){return {parent:o.parent,pos:o.position.clone(),rz:o.rotation.z,rx:o.rotation.x}}
+async function moveTo(o,p,dur=.3){const a=o.position.clone();await tween(dur,k=>o.position.lerpVectors(a,p,k))}
+function free(o){if(o.parent!==scene)scene.attach(o)}
+async function restore(o,st){if(!st)return;const w=st.parent===scene?st.pos.clone():st.parent.localToWorld(st.pos.clone());free(o);
+  const a=o.position.clone(),mid=V((a.x+w.x)/2,Math.max(a.y,w.y)+.4,(a.z+w.z)/2);await moveTo(o,mid,.18);await moveTo(o,w,.22);o.rotation.z=st.rz;o.rotation.x=st.rx;
+  if(st.parent!==scene){st.parent.attach(o);o.position.copy(st.pos)}o.userData.ret=null}
+async function pourAnim(a,t,{color='#ffffff',mode='stream',n=1,ang,target}={}){const st=a.userData.ret||save(a);free(a);
+  const tp=target?target.clone():wp(t).add(V(0,t.userData.h,0));const ah=a.userData.h*.85;ang=ang??(mode==='stream'?1.15:.75);
+  const side=tp.x>=a.position.x?-1:1;const reach=ah*Math.sin(ang)*.95;const p=V(tp.x+side*reach,tp.y+.14,tp.z);
+  await moveTo(a,V(a.position.x,Math.max(a.position.y,p.y)+.3,a.position.z),.16);await moveTo(a,p,.3);await tween(.25,k=>a.rotation.z=side*ang*k);
+  const mouth=a.localToWorld(V(0,ah,0));const ty=tp.y-.05;
+  if(mode==='stream'){stream.material.color.set(color);stream.position.copy(mouth);stream.scale.y=Math.max(.05,mouth.y-ty);stream.visible=true;await wait(.6);stream.visible=false}
+  else{dropM.material.color.set(color);const N=Math.min(n,4);for(let i=0;i<N;i++){dropM.visible=true;await tween(.22,k=>dropM.position.set(mouth.x,mouth.y-(mouth.y-ty)*k,mouth.z));dropM.visible=false;await wait(.05)}}
+  await tween(.22,k=>a.rotation.z=side*ang*(1-k));await restore(a,st)}
+async function dropFrom(a,tp,color,n){const st=a.userData.ret||save(a);free(a);await moveTo(a,V(a.position.x,tp.y+.9,a.position.z),.15);await moveTo(a,V(tp.x,tp.y+.25,tp.z),.3);
+  dropM.material.color.set(color);const N=Math.min(n,4);for(let i=0;i<N;i++){dropM.visible=true;await tween(.2,k=>dropM.position.set(tp.x,tp.y+.25-.27*k,tp.z));dropM.visible=false;await wait(.05)}await restore(a,st)}
+async function dipAnim(a,t,depth=.4,hold=.25){const st=a.userData.ret||save(a);free(a);const tp=wp(t);const y=tp.y+t.userData.h*(t.scale.y||1)+.12;
+  await moveTo(a,V(a.position.x,Math.max(a.position.y,y)+.3,a.position.z),.15);await moveTo(a,V(tp.x,y,tp.z),.28);await moveTo(a,V(tp.x,y-depth,tp.z),.22);await wait(hold);await moveTo(a,V(tp.x,y+.1,tp.z),.2);await restore(a,st)}
+async function place(a,t,local){free(a);const w=t.localToWorld(local.clone());await moveTo(a,V(a.position.x,w.y+.6,a.position.z),.15);await moveTo(a,V(w.x,w.y+.6,w.z),.28);await moveTo(a,w,.22);t.attach(a);a.position.copy(local);a.userData.ret=null}
+function setLoad(p,load){p.userData.load=load;const pp=p.userData.p;if(!load){pp.l.visible=false;return}const T=tot(load.v);pp.l.visible=T>0;pp.l.scale.y=Math.max(.001,pp.len*Math.min(1,T/p.userData.cap));const L=look(load.v);pp.lm.color.set(L.col)}
+async function shakeAnim(o){const st=save(o);free(o);const b=o.position.clone();await tween(.7,k=>{o.rotation.z=Math.sin(k*30)*.25*(1-k);o.position.y=b.y+Math.abs(Math.sin(k*30))*.05});o.rotation.z=st.rz;o.position.y=b.y;if(st.parent!==scene){st.parent.attach(o);o.position.copy(st.pos)}}
+
+/* ================= picker ================= */
+const pkEl=$('#pk');let pkRes=null;
+function choose(title,desc,opts){if(window.__autoPick!=null){const ap=window.__autoPick;const o=opts.find(o=>o.v===ap)||opts[0];return Promise.resolve(o.v)}return new Promise(res=>{$('#pkT').textContent=title;$('#pkD').textContent=desc;$('#pkO').innerHTML=opts.map((o,i)=>`<button data-i="${i}">${o.l}</button>`).join('');pkEl.hidden=false;pkRes=res;
+  $$('#pkO button').forEach(b=>b.onclick=()=>{pkEl.hidden=true;pkRes=null;res(opts[+b.dataset.i].v)});setTimeout(()=>$('#pkO button')?.focus(),30)})}
+$('#pkC').onclick=()=>{pkEl.hidden=true;if(pkRes){const r=pkRes;pkRes=null;r(null)}};
+
+/* ================= results / log ================= */
+const toastEl=$('#toast');let toastTO;
+function toast(msg,kind=''){toastEl.textContent=msg;toastEl.className='show '+kind;clearTimeout(toastTO);toastTO=setTimeout(()=>toastEl.className=kind,kind==='warn'?4200:4200)}
+const logEl=$('#logl');
+function log(msg){const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=fmtMin(G);li.append(tm,msg);logEl.querySelector('.empty')?.remove();logEl.prepend(li)}
+function rec(key,obs,sign,extra){if(RES[key]&&!extra?.force)return false;RES[key]={obs,sign,...extra};log(obs);toast('Нәтиже кестеге жазылды: '+obs,'ok');renderRes();renderEx();return true}
+
+/* ================= vessel helpers ================= */
+const isTube=o=>o.userData.kind==='tube';
+const vOf=o=>o.userData.v;
+function addTo(t,c,meta={}){const v=vOf(t);if(meta.src)tagFrom(meta.src,v);const T0=tot(v);let x=0;for(const k in c){add(v,k,c[k]);x+=c[k]}if(meta.T!=null&&T0+x>0)v.T=(v.T*T0+meta.T*x)/(T0+x);else if(T0<=1e-6)v.T=20;afterChange(t,meta)}
+function afterChange(t,meta={}){const v=vOf(t);labAfter(t,v,meta);if(isTube(t))setTubeLook(t);checkResults(v,t);refreshInfo()}
+function vessTargetPoint(t){const p=wp(t);return p.add(V(0,1.2*(t.scale.y||1),0))}
+function capacityLeft(t){return (t.userData.cap||13)-tot(vOf(t))}
+const NM=t=>t.userData.name;
+
+/* ================= rules (common) ================= */
+const OK=run=>({ok:true,run}),NO=msg=>({ok:false,msg});
+const hazAdd=sub=>CFG.HAZ_ADD.includes(sub);
+const HOODMSG=()=>CFG.HOODMSG;
+function rule(s,t){const sk=s.userData.kind,tk=t.userData.kind,si=s.userData.id,ti=t.userData.id;
+  const lr=labRule(s,t);if(lr!==undefined)return lr;
+  /* bottles */
+  if(sk==='bottle'){const sub=s.userData.sub;
+    if(tk==='tube'){if(s.userData.btype==='ml')return NO('Мл өлшеп құю үшін пипетка керек: пипетканы құтыға апарыңыз. Аз мөлшерді тамызғышпен алуға болады.');
+      if(hazAdd(sub)&&!inHood(t))return NO(HOODMSG());
+      return OK(async()=>{const n=await choose(SUB[sub].n,'Неше тамшы тамызасыз?',[1,2,3,5,8,10].map(x=>({l:x+' там.',v:x})));if(!n)return restore(s,s.userData.ret);
+        await pourAnim(s,t,{color:SUB[sub].c,mode:'drop',n,target:vessTargetPoint(t)});addTo(t,{[sub]:n*DROP},{added:sub,n});log(`${NM(t)}ға ${n} тамшы ${SUB[sub].n} қосылды.`)})}
+    if(tk==='bottle')return NO('Құтылар бір-біріне құйылмайды.');
+    return null}
+  if(sk==='jar'){const sub=s.userData.sub;
+    if(tk==='tube'){if(hazAdd(sub)&&!inHood(t))return NO(HOODMSG());if(tot(vOf(t))<=0&&!CFG.JAR_EMPTY_OK)return NO('Пробирка бос: алдымен ерітіндіні құйыңыз.');
+      return OK(async()=>{await dipAnim(s,t,.25,.25);const J=CFG.JAR[sub];addTo(t,{[sub]:J.amt},{added:sub,n:1});log(`${NM(t)}ға ${J.txt} салынды.`);toast(`${NM(t)}ға ${J.txt} салынды.`)})}
+    return null}
+  /* pipettes & dropper */
+  if(sk==='pipette'||sk==='dropper'){const load=s.userData.load;
+    const src=tk==='bottle'?{sub:t.userData.sub}:tk==='tube'&&tot(vOf(t))>0?{tube:t}:null;
+    if(!load&&src){if(src.tube&&isStrict(vOf(src.tube))&&!inHood(src.tube))return NO(HOODMSG());
+      return OK(async()=>{let vol;const avail=src.tube?tot(vOf(src.tube)):99;
+        if(sk==='dropper')vol=Math.min(1,avail);else{const opts=s.userData.opts.filter(x=>x<=avail+1e-6);if(!opts.length)opts.push(Math.round(avail*100)/100);
+          vol=await choose(s.userData.name,'Қанша мл аласыз?',opts.map(x=>({l:fmt(x,Math.abs(x*10-Math.round(x*10))>1e-6?2:(Math.abs(x-Math.round(x))>1e-6?1:0))+' мл',v:x})));if(!vol)return restore(s,s.userData.ret)}
+        await dipAnim(s,t,src.tube?.5:.55);const v=mkV();if(src.sub)v.c[src.sub]=vol;else{const sv=vOf(src.tube);tagFrom(sv,v);v.T=sv.T;v.c=portion(sv,vol);setTubeLook(src.tube);checkResults(sv,src.tube)}
+        setLoad(s,{v,from:src.sub?SUB[src.sub].n:NM(src.tube),hz:src.sub?hazAdd(src.sub):isStrict(v)});toast(`${s.userData.name}: ${fmt(vol,vol<1?1:0)} мл алынды (${src.sub?SUB[src.sub].n:NM(src.tube)}). Енді ыдысқа апарыңыз.`,'ok')})}
+    if(!load&&tk==='tube')return NO('Пробирка бос.');
+    if(load&&tk==='tube'){if((load.hz||isStrict(load.v))&&!inHood(t))return NO(HOODMSG());if(tot(load.v)>capacityLeft(t)+1e-6)return NO('Пробиркаға сыймайды.');
+      return OK(async()=>{let n=null;if(sk==='dropper'){const T=tot(load.v);const opts=[1,2,3,5,10].filter(x=>x*DROP<=T+1e-6).map(x=>({l:x+' там.',v:x}));opts.push({l:'Барлығын',v:'all'});n=await choose('Тамызғыш','Неше тамшы тамызасыз?',opts);if(!n)return restore(s,s.userData.ret)}
+        const dv=load.v;const amt=n==='all'||n==null?tot(dv):n*DROP;const c=portion(dv,amt);
+        if(sk==='dropper')await dropFrom(s,vessTargetPoint(t),look({...mkV(),c}).col,n==='all'?3:n);else await dipAnim(s,t,.35,.35);
+        const main=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];addTo(t,c,{src:dv,added:main,n:n==='all'?Math.round(amt/DROP):n,ml:amt,T:dv.T});if(tot(dv)<=1e-6)setLoad(s,null);else setLoad(s,load);
+        log(`${NM(t)}ға ${sk==='dropper'?(n==='all'?'барлығы':n+' тамшы'):fmt(amt,amt<1?1:0)+' мл'} ${load.from} құйылды.`)})}
+    if(load&&tk==='bottle')return NO(`${s.userData.name}да ерітінді бар. Алдымен оны ыдысқа құйыңыз немесе қалдық ыдысына төгіңіз.`);
+    if(tk==='waste')return OK(async()=>{await dipAnim(s,t,.3,.2);setLoad(s,null);toast(`${s.userData.name} босатылып, жуылды.`)});
+    return null}
+  /* tubes */
+  if(sk==='tube'){const v=vOf(s);
+    if(tk==='waste')return OK(async()=>{await pourAnim(s,t,{color:look(v).col});clean(v);setTubeLook(s);toast(`${NM(s)} босатылып, жуылды. Жуылған пробирка ылғалды болады.`)});
+    if(tk==='lamp'){const lz=t.userData.id,Lp=zones[lz].slots[0];if(!s.userData.held)return NO('Пробирканы ұстағышпен ұстаңыз: ұстағышты пробиркаға апарыңыз.');if(tot(v)<=0)return NO('Пробирка бос.');
+      if(isHotHood(v)&&lz!=='lamp2')return NO(CFG.HEATMSG);
+      if(!t.userData.lit)return NO('Спирт шамы жанбай тұр. Шамды түртіп, «Жағу» батырмасын басыңыз.');
+      if(zones[lz].occ[0]&&zones[lz].occ[0]!==s)return NO('Шамда басқа пробирка қызып жатыр.');
+      return OK(async()=>{releaseSlot(s);await moveTo(s,V(Lp.x,1.4,Lp.z),.3);await moveTo(s,Lp.clone(),.2);s.rotation.z=.25;zones[lz].occ[0]=s;s.userData.slot={z:lz,k:0};s.userData.ret=null;toast('Пробирка қызып жатыр. Аузын өзіңізге және көршіңізге қаратпаңыз.')})}
+    if(tk==='tube'){if(tot(v)<=0)return NO('Пробирка бос.');if(isStrict(v)&&!(inHood(s)&&inHood(t)))return NO(HOODMSG());if(tot(v)>capacityLeft(t)+1e-6)return NO('Пробиркаға сыймайды.');
+      return OK(async()=>{await pourAnim(s,t,{color:look(v).col,target:vessTargetPoint(t)});const c=portion(v,tot(v));addTo(t,c,{src:{...v,c,tags:v.tags},T:v.T,ml:tot(c)});setTubeLook(s);log(`${NM(s)}дағы ерітінді ${NM(t)}ға құйылды.`)})}
+    if(tk==='bottle')return NO('Құтыға пробиркадан құюға болмайды. Құтыны немесе пипетканы пробиркаға апарыңыз.');
+    return null}
+  if(sk==='holder'&&tk==='tube'){if(t.userData.big)return NO('Үлкен пробирка су моншасында қыздырылады.');if(t.userData.held)return NO('Пробирка ұстағышта тұр.');return OK(async()=>{await place(s,t,V(.14,.8,0));t.userData.held=true;s.userData.on=t;toast(`${NM(t)} ұстағышқа бекітілді. Енді оны спирт шамына апаруға болады.`)})}
+  if(sk==='rod'&&tk==='tube'){if(tot(vOf(t))<=0)return NO('Пробирка бос.');return OK(async()=>{await dipAnim(s,t,.5,.4);doShake(t,true)})}
+  return null}
+function doShake(t,rod){const v=vOf(t);v.shk=G;v.shkN=(v.shkN||0)+1;labShake(t,v);if(!rod)shakeAnim(t);afterChange(t);toast(`${NM(t)} ${rod?'араластырылды':'шайқалды'}.`)}
+function resolve(s,t){let r=rule(s,t);if(r)return r;r=rule(t,s);if(r&&r.ok){const run=r.run;return {ok:true,run:async()=>{await restore(s,s.userData.ret);t.userData.ret=save(t);await run()}}}return r}
+
+/* ================= slots ================= */
+function releaseSlot(o){const s=o.userData.slot;if(s){const z=zones[s.z];if(z&&z.occ[s.k]===o)z.occ[s.k]=null;o.userData.slot=null;o.rotation.z=0}}
+function zoneAt(p){for(const n in zones){const z=zones[n];if(!z.box)continue;const b=z.box;if(p.x>b[0]&&p.x<b[1]&&p.z>b[2]&&p.z<b[3])return n}return null}
+const zoneInHood=zn=>{if(!HOOD)return false;const s=zones[zn].slots[0];return s.x>HOOD.x0&&s.x<HOOD.x1&&s.z>HOOD.z0&&s.z<HOOD.z1+.15};
+async function putInZone(o,zn){const z=zones[zn];const v=vOf(o);
+  if(zn==='bigrack'&&!o.userData.big)return false;if(o.userData.big&&zones[zn].type==='rack'&&zn!=='bigrack'&&zn!=='hrack')return false;
+  if(isStrict(v)&&!zoneInHood(zn)){toast(HOODMSG(),'warn');return 'no'}
+  if(typeof labPutGuard==='function'){const g=labPutGuard(o,zn);if(g){toast(g,'warn');return 'no'}}
+  if(z.type==='bath'&&isHotHood(v)&&!zoneInHood(zn)){toast(CFG.HEATMSG,'warn');return 'no'}
+  let best=-1,bd=1e9;const p=o.position;z.slots.forEach((s,k)=>{if(z.occ[k])return;const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<bd){bd=d;best=k}});
+  if(best<0){toast('Бос орын жоқ.','warn');return false}const s=z.slots[best];await moveTo(o,V(s.x,s.y+.3,s.z),.15);await moveTo(o,V(s.x,s.y,s.z),.15);z.occ[best]=o;o.userData.slot={z:zn,k:best};
+  if(z.type==='bath'){const B=BATHS[zn];if(!B.on)toast(`${items[zn].userData.name} өшірулі. Оны түртіп қосыңыз.`,'warn');else toast(`${NM(o)} су моншасына қойылды (${Math.round(B.T)} °C → ${B.set} °C).`)}
+  if(zn==='ice')toast(`${NM(o)} мұзды суға қойылды.`);return true}
+
+/* ================= picking & dragging ================= */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(V(0,1,0),0),hp=new THREE.Vector3();
+function setNDC(e){const r=el.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+function shown(o){while(o){if(!o.visible)return false;o=o.parent}return true}
+function itemOf(o){while(o&&!(o.userData&&o.userData.id))o=o.parent;return o}
+function pickAt(e){setNDC(e);const hits=ray.intersectObjects(pick,true);let first=null;
+  for(const h of hits){if(!shown(h.object)||h.object.userData.isLabel&&!labelsOn)continue;const it=itemOf(h.object);if(!it)continue;if(!first){first=it;continue}let p=it.parent;while(p){if(p===first)return it;p=p.parent}}return first}
+function planeAt(e,y=0){setNDC(e);plane.constant=-y;return ray.ray.intersectPlane(plane,hp)?hp.clone():null}
+function isRel(a,b){let p=b;while(p){if(p===a)return true;p=p.parent}p=a;while(p){if(p===b)return true;p=p.parent}return false}
+function candidates(o){const p=wp(o),L=[];for(const t of pick){if(t===o||!shown(t)||isRel(o,t))continue;const q=wp(t);const dd=Math.hypot(q.x-p.x,q.z-p.z);const th=t.userData.r+.22;if(dd<th)L.push({t,s:dd/th+t.userData.r*.05})}return L.sort((a,b)=>a.s-b.s).map(x=>x.t)}
+function bestTarget(o){const cs=candidates(o);let first=null;for(const t of cs){const r=resolve(o,t);if(r&&r.ok)return {t,r};if(!first&&r)first={t,r}}return first}
+let drag=null,busy=false,lastTap={o:null,t:0};const LIFT=.9;
+el.addEventListener('pointerdown',e=>{if(drag||e.button>0||busy)return;const o=pickAt(e);if(!o)return;controls.enabled=false;const p0=planeAt(e,LIFT),w0=wp(o);drag={o,id:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false,off:p0?V(w0.x-p0.x,0,w0.z-p0.z):V()};try{el.setPointerCapture(e.pointerId)}catch(_){}});
+el.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;let o=drag.o;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=true;
+    if(!o.userData.drag){drag.blocked=true;toast(`${o.userData.name} — орнында тұрады.`);return}
+    if(o.userData.lock){drag.blocked=true;toast('Қазір жылжытуға болмайды.','warn');return}
+    if(typeof labCanDrag==='function'){const m=labCanDrag(o);if(m){drag.blocked=true;toast(m,'warn');return}}
+    o.userData.ret=save(o);o.userData.retSlot=o.userData.slot?{...o.userData.slot}:null;o.userData.wasHood=inHood(o);releaseSlot(o);free(o);hideInfo()}
+  if(drag.blocked)return;const p=planeAt(e,LIFT);if(!p)return;const r=o.userData.r;
+  o.position.set(THREE.MathUtils.clamp(p.x+drag.off.x,-10+r*.4,10-r*.4),.9,THREE.MathUtils.clamp(p.z+drag.off.z,-5.1+r*.4,5.1-r*.4));
+  const bt=bestTarget(o);showRing(tRing,bt&&bt.t,bt&&bt.r&&bt.r.ok?0x2ecc71:0xff5d5d)});
+async function backHome(o){await restore(o,o.userData.ret);restoreSlot(o)}
+async function endDrag(e){if(!drag||e.pointerId!==drag.id)return;const dr=drag;drag=null;controls.enabled=true;tRing.visible=false;
+  if(!dr.moved){const now=performance.now();if(lastTap.o===dr.o&&now-lastTap.t<380){lastTap.o=null;zoomTo(dr.o)}else{lastTap={o:dr.o,t:now};showInfo(dr.o)}return}
+  if(dr.blocked)return;const o=dr.o;const bt=bestTarget(o);busy=true;
+  try{if(bt&&bt.r&&bt.r.ok){await onDetachMaybe(o);await bt.r.run()}
+    else if(bt){toast(bt.r&&bt.r.msg||'Бұл екі затты бірге қолдану нұсқаулықта қарастырылмаған.','warn');await backHome(o)}
+    else{const zn=isTube(o)?zoneAt(o.position):null;
+      if(isTube(o)&&!zn&&o.userData.wasHood&&isStrict(vOf(o))&&!inHood(o)){toast(HOODMSG(),'warn');await backHome(o)}
+      else if(zn){await onDetachMaybe(o);const r=await putInZone(o,zn);if(r==='no')await backHome(o);else if(!r)await moveTo(o,V(o.position.x,o.userData.restY,o.position.z),.15);o.userData.ret=null}
+      else{await onDetachMaybe(o);await moveTo(o,V(o.position.x,o.userData.restY,o.position.z),.15);o.userData.ret=null}}}
+  catch(err){console.error(err)}
+  if(isTube(o)&&o.userData.retSlot&&o.parent===scene&&!o.userData.slot){const s=o.userData.retSlot,z=zones[s.z];if(z&&z.occ[s.k]==null&&o.position.distanceTo(z.slots[s.k])<.05){z.occ[s.k]=o;o.userData.slot=s}}
+  o.userData.retSlot=null;busy=false;refreshInfo();renderEx()}
+function restoreSlot(o){const s=o.userData.retSlot;if(s){const z=zones[s.z];if(z.occ[s.k]==null){z.occ[s.k]=o;o.userData.slot=s;if(s.z.startsWith('lamp'))o.rotation.z=.25}}}
+async function onDetachMaybe(o){const id=o.userData.id;if(id==='holder'&&o.userData.on){const t=o.userData.on;t.userData.held=false;o.userData.on=null;o.rotation.set(0,0,0)}
+  if(isTube(o)){if(o.userData.held&&items.holder.parent!==o){o.userData.held=false}}
+  if(typeof labDetach==='function')labDetach(o)}
+el.addEventListener('pointerup',endDrag);el.addEventListener('pointercancel',endDrag);
+
+/* ================= controls & camera ================= */
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=1.4;controls.minDistance=1.2;controls.maxDistance=60;controls.target.set(0,0,0);
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+const CAMS=CFG.CAMS;
+function camGoal(n){const C=CAMS[n],f=Math.max(1,C.k/camera.aspect);return {t:C.t.clone(),p:C.t.clone().add(C.p.clone().sub(C.t).multiplyScalar(f))}}
+async function camTo(g,dur=.8){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,g.p,k);controls.target.lerpVectors(t0,g.t,k)})}
+const camGo=n=>camTo(camGoal(n));
+function zoomTo(o){const sc=o.scale.y||1;const c=wp(o).add(V(0,o.userData.h*.5*sc,0));const dir=camera.position.clone().sub(controls.target).normalize();const d=Math.max(1.6,o.userData.r*4+o.userData.h*sc*1.6)*Math.max(1,.9/camera.aspect);camTo({t:c,p:c.clone().add(dir.multiplyScalar(d))},.6)}
+$$('[data-cam]').forEach(b=>b.onclick=()=>camGo(b.dataset.cam));
+$('#lblBtn').onclick=e=>{labelsOn=!labelsOn;labels.forEach(s=>s.visible=labelsOn);e.currentTarget.classList.toggle('on',labelsOn);e.currentTarget.setAttribute('aria-pressed',labelsOn)};
+const SPEEDS=[1,5,10];$('#spdBtn').onclick=e=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];e.currentTarget.textContent='×'+speed;e.currentTarget.classList.toggle('on',speed>1);toast(speed>1?`Уақыт ${speed} есе жылдамдатылды: 1 секунд = ${speed} минут.`:'Қалыпты жылдамдық: 1 секунд = 1 минут.')};
+let resetArm=0;$('#resetBtn').onclick=()=>{if(Date.now()-resetArm<3000){location.reload();return}resetArm=Date.now();toast('Барлығы басынан басталады. Растау үшін тағы бір рет басыңыз.','warn')};
+
+/* ================= info card ================= */
+const infoEl=$('#info');let infoO=null;
+function amtTxt(x){return x<.25?Math.max(1,Math.round(x/DROP))+' там.':fmt(x,x<1?2:1)+' мл'}
+function contentsText(v){const T=tot(v);if(T<=0)return '<b>Бос</b>'+(v.wet?' (жуылған, ылғалды)':'');const parts=Object.keys(v.c).filter(k=>v.c[k]>.004).sort((a,b)=>v.c[b]-v.c[a]).map(k=>`${SUB[k].n} — ${SUB[k].solid?SUB[k].unit(v.c[k]):amtTxt(v.c[k])}`);
+  const L=look(v);return `<b>Құрамы:</b> ${parts.join('; ')||'—'}<br><b>Байқалады:</b> ${L.txt.join(', ')}<br><b>Температура:</b> ${Math.round(v.T)} °C${labInfo(v)}`}
+function showInfo(o){infoO=o;infoEl.hidden=false;refreshInfo(true);showRing(hA,o,0xb57bff);clearTimeout(showInfo.t);showInfo.t=setTimeout(()=>hA.visible=false,1600)}
+function hideInfo(){infoEl.hidden=true;infoO=null}
+infoEl.querySelector('.x').onclick=hideInfo;
+function refreshInfo(full){const o=infoO;if(!o||infoEl.hidden)return;const k=o.userData.kind;infoEl.querySelector('h3').textContent=o.userData.name;infoEl.querySelector('.d').textContent=o.userData.info;
+  const st=infoEl.querySelector('.st');let html='';
+  if(k==='tube')html=contentsText(vOf(o))+(o.userData.held?'<br>Ұстағышта':'')+(inHood(o)?'<br>Тартпа шкафта':'');
+  else if(k==='pipette'||k==='dropper')html=o.userData.load?contentsText(o.userData.load.v):'<b>Бос</b>';
+  else if(k==='lamp')html=o.userData.lit?'<b>Жанып тұр</b>':'Сөніп тұр';else if(k==='bath'){const B=BATHS[o.userData.id];html=`${B.on?'<b>Қосулы</b>':'Өшірулі'} · ${Math.round(B.T)} °C · орнатылған: ${B.set} °C`}
+  else html=labInfoObj(o)||'';
+  st.hidden=!html;if(st.innerHTML!==html)st.innerHTML=html;
+  if(!full)return;const acts=[];
+  if(k==='tube'){acts.push(['Шайқау',()=>{doShake(o)}]);if(o.userData.slot?.z?.startsWith('lamp'))acts.push(['Шамнан алу',async()=>{releaseSlot(o);const p=o.position;await moveTo(o,V(p.x+1.0,0,p.z+.8),.35);refreshInfo(true)}])}
+  if(k==='lamp')acts.push([o.userData.lit?'Сөндіру (қалпақша)':'Жағу',()=>{setLamp(o,!o.userData.lit);refreshInfo(true)}]);
+  if(k==='bath'){const B=BATHS[o.userData.id];acts.push([B.on?'Өшіру':`Қосу (${B.set} °C)`,()=>{B.on=!B.on;B.draw();log(B.on?`${o.userData.name} қосылды (${B.set} °C).`:`${o.userData.name} өшірілді.`);refreshInfo(true)}]);
+    if(B.opts.length>1)acts.push(['Температураны таңдау',async()=>{const t=await choose(o.userData.name,'Қандай температураны орнатасыз?',B.opts.map(x=>({l:x+' °C',v:x})));if(t){B.set=t;B.draw();log(`${o.userData.name}: ${t} °C орнатылды.`);refreshInfo(true)}}])}
+  if(k==='sw'){acts.push([SW.on?'Тоқтату':'Бастау',()=>{SW.on=!SW.on;swDraw();refreshInfo(true)}]);acts.push(['Нөлдеу',()=>{SW.t=0;swDraw()}])}
+  labActs(o,acts);
+  acts.push(['Жақындату',()=>zoomTo(o)]);
+  const ac=infoEl.querySelector('.acts');ac.innerHTML='';acts.forEach(([l,f],i)=>{const b=document.createElement('button');b.className='pbtn'+(i===0&&acts.length>1?' pri':'');b.textContent=l;b.onclick=f;ac.append(b)})}
+function setLamp(L,on){if(typeof L==='boolean'){on=L;L=lamp}L.userData.lit=on;const p=L.userData.p;p.fl.visible=p.fi.visible=on;p.pl.intensity=on?1.4:0;p.cap.position.set(on?.55:0,on?0:.56,on?.2:0);log(on?'Спирт шамы жағылды.':'Спирт шамы қалпақшамен сөндірілді.')}
+
+/* ================= experiments list ================= */
+function renderEx(){let h='',done=0;for(const x of EXS){const d=!!x.done();if(d)done++;if(x.g)h+=`<div class="exg">${x.g}</div>`;h+=`<div class="ex${d?' done':''}"><b>${x.t}</b><small>${x.s}</small><details><summary>Кеңес</summary><p>${x.h}</p></details></div>`}
+  const ex=$('#exl');const open=[...ex.querySelectorAll('details')].map(d=>d.open);ex.innerHTML=h;[...ex.querySelectorAll('details')].forEach((d,i)=>d.open=!!open[i]);
+  $('#progT').textContent=`Орындалды: ${done} / ${EXS.length}`;$('#progB').style.width=done/EXS.length*100+'%'}
+const cellR=k=>RES[k]?`<td>${RES[k].cell||RES[k].obs}</td>`:'<td class="e">—</td>';
+
+/* ================= panel ================= */
+let sheetOpen=false;const MOB=matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)');
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);if(MOB.matches&&!sheetOpen)toggleSheet()});
+function toggleSheet(){sheetOpen=!sheetOpen;$('#panel').classList.toggle('open',sheetOpen)}
+$('#grab').onclick=toggleSheet;
+
+/* ================= clock chips ================= */
+const clockEl=$('#clock');
+function chips(){const h=`<div class="chip">Уақыт: ${fmtMin(G)} · ×${speed}</div>`+Object.values(BATHS).filter(B=>B.on).map(B=>`<div class="chip">${CFG.BATHS.find(o=>o.id===B.id).label}: ${Math.round(B.T)} °C</div>`).join('')+['lamp','lamp2'].map(z=>zones[z]&&zones[z].occ[0]?`<div class="chip">${NM(zones[z].occ[0])}: ${Math.round(vOf(zones[z].occ[0]).T)} °C</div>`:'').join('');if(clockEl.innerHTML!==h)clockEl.innerHTML=h}
+
+/* ================= simulation ================= */
+function vesselLoc(t){const s=t.userData.slot;if(!s)return 'table';if(s.z.startsWith('lamp'))return s.z;if(BATHS[s.z])return s.z;if(s.z==='ice')return 'ice';return 'table'}
+function simVessel(v,dt,loc,t){const L=loc==='lamp'?lamp:loc==='lamp2'?lamp2:null;const B=BATHS[loc];const T=tot(v);
+  const tgt=L?(L.userData.lit?100:20):B?B.T:loc==='ice'?4:20;const sm=Math.max(.6,Math.min(3,3/Math.max(1,T)));const rate=L?80:loc==='ice'?25:B?60:8*sm;
+  if(v.T<tgt)v.T=Math.min(tgt,v.T+rate*dt);else v.T=Math.max(tgt,v.T-rate*dt);
+  if(T<=0)return;if(v.T>=95)v.boil=(v.boil||0)+dt;labSimVessel(v,dt,loc,t)}
+
+/* ================= loop ================= */
+let last=performance.now(),accum=0;const lp=new THREE.Vector3();
+function sim(dtReal){const dt=dtReal*speed;G+=dt;
+  for(const B of Object.values(BATHS)){const tg=B.on?B.set:20;B.T+=(tg-B.T)*Math.min(1,dt*1.5);B.steam.opacity=B.T>85?.25*(B.T-85)/15:0}
+  for(const t of TUBES)simVessel(vOf(t),dt,vesselLoc(t),t);
+  labSim(dt);
+  if(SW.on){SW.t+=dt;}
+  accum+=dtReal;if(accum>.25){accum=0;for(const t of TUBES){setTubeLook(t);checkResults(vOf(t),t)}for(const B of Object.values(BATHS))B.draw();if(SW.on)swDraw();if(typeof labTick==='function')labTick();refreshInfo();chips()}
+  for(const L of [lamp,lamp2])if(L.userData.lit){const p=L.userData.p,k=1+Math.sin(performance.now()/70)*.08+Math.random()*.05;p.fl.scale.set(1,k,1);p.pl.intensity=1.2+Math.random()*.4}}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.res()}}
+  sim(dt);controls.update();
+  if(labelsOn)for(const s of labels){s.getWorldPosition(lp);const dd=camera.position.distanceTo(lp);if(s.userData.near){s.visible=dd<11}const f=THREE.MathUtils.clamp(dd/16,.25,2.4);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+
+/* ================= start ================= */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+{const g=camGoal(camera.aspect<1.1?'work':'all');camera.position.copy(g.p);controls.target.copy(g.t)}
+Object.values(items).filter(o=>['bottle','jar'].includes(o.userData.kind)).forEach((o,i)=>{const s=o.userData.label;if(s){s.position.y=o.userData.h+.18+(i%2)*.4;s.userData.near=1}});
+renderEx();renderRes();requestAnimationFrame(loop);$('#load').remove();
+{const w=$('#wlc');const close=()=>{w.hidden=true;document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape'||e.key==='Enter')close()};w.querySelector('.go').onclick=close;document.addEventListener('keydown',k);setTimeout(()=>{try{w.querySelector('.go').focus({preventScroll:true});w.querySelector('.wbx').scrollTop=0}catch(e){}},50)}
+window.__lab={camera,wp,lamp,lamp2,inHood,items,TUBES,rule,resolve,RES,vOf,setLamp,BATHS,zones,get G(){return G},set G(x){G=x},sim,putInZone,doShake,look,checkResults,releaseSlot,onDetachMaybe,free,setLoad,tot,ml,env,EXS,choose};
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>№9 зертхана: ДНҚ репликациясының 3D симуляциясы</title>
+<meta name="claude:search" content="ДНҚ репликациясының 3D симуляциясы: топоизомераза, геликаза, SSB-ақуыздар, праймаза, ДНҚ-полимераза III және I, лигаза; жетекші және кешігуші тізбектер, Оказаки фрагменттері, жартылай консервативті репликация.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, нақты зертхана. IDEA: зертханалық үстел + жұмыс журналы.
+   PICTURE: толық экранды 3D үстел. COLOUR/TYPE: қою көк, ақ, күлгін акцент; Inter.
+   LAYOUT: сахна + оң жақ панель; телефонда төменгі жылжымалы парақ. */
+:root{--bg:#e6ebf1;--pn:#ffffff;--ink:#14213d;--mu:#5a6579;--ln:#dfe4eb;--soft:#f2f5f9;--acc:#6b2fb3;--ok:#127a52;--warn:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0 400px 0 0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#top{position:fixed;left:0;right:400px;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;z-index:5}
+#top h1{font-size:16px;line-height:1.2;margin:0 auto 0 4px;font-weight:700;color:#14213d;background:rgba(255,255,255,.88);padding:8px 12px;border-radius:12px;pointer-events:auto}
+#top h1 small{display:block;font-weight:500;color:#5a6579;font-size:12px}
+.tb{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(20,33,61,.15);background:rgba(255,255,255,.92);color:#14213d;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#fff}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:#14213d;color:#fff;border-color:#14213d}
+#clock{position:fixed;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600}
+#toast{position:fixed;left:calc((100vw - 400px)/2);top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:40;max-width:min(560px,calc(100vw - 440px));background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{background:#9a3412}#toast.ok{background:#0f5f41}
+#info{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#info h3{margin:0 40px 4px 0;font-size:16px}#info p{margin:0 0 6px;color:var(--mu);font-size:14px}
+#info .st{font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0}
+#info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mu)}
+#info .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);font-weight:600;cursor:pointer}
+.pbtn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-weight:600;color:var(--mu)}
+</style>
+
+<style>
+#panel{position:fixed;right:0;top:0;bottom:0;width:400px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;z-index:8;padding-top:env(safe-area-inset-top)}
+#grab{display:none}
+#now{padding:14px 18px 12px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.kick{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
+#now p{margin:0;font-size:14px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 2px}.bar b{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 10px;font-weight:600;font-size:13.5px;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#body{flex:1;overflow-y:auto;padding:12px 16px 24px;-webkit-overflow-scrolling:touch}
+.exg{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+.ex{border-bottom:1px solid var(--ln);padding:8px 0 10px 34px;position:relative;font-size:14px}
+.ex::before{content:"";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln)}
+.ex.done::before{content:"✓";border-color:var(--ok);background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ex b{display:block}.ex small{color:var(--mu);display:block}
+.ex details{margin-top:4px}.ex summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;min-height:30px;display:flex;align-items:center}
+.ex details p{margin:4px 0 0;font-size:13px}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}
+.rt th,.rt td{border:1px solid var(--ln);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.rt th{background:var(--soft);font-weight:600}.rt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt .e{color:#a0a8b6}
+h4.tt{margin:10px 0 2px;font-size:14px}
+.th h4{margin:14px 0 4px;font-size:15px}.th p,.th li{font-size:14px;margin:0 0 6px}.th ul{padding-left:18px;margin:0}.th .note{color:var(--mu);font-size:13px}
+.eq{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px;margin:4px 0 8px}
+#logl{list-style:none;margin:0;padding:0}#logl li{padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}#logl time{color:var(--mu);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);font-size:14px}
+.concl{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#e8f5ee;border:1px solid #9fd3b8;font-size:13.5px}
+.warnb{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#fff4ec;border:1px solid #f3c6a7;font-size:13px}
+.calc h4{margin:16px 0 6px;font-size:15px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.fg label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mu);font-weight:600;gap:3px}
+.fg input,.fg select,.drow input,.drow select{min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 10px;font-size:16px;background:#fff;width:100%}
+.fg .full{grid-column:1/-1}
+.res{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+.res b{font-variant-numeric:tabular-nums}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.timer .tv{font:700 22px/1 Inter,system-ui;font-variant-numeric:tabular-nums;min-width:74px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.drow .x{min-height:40px;border:1px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer}
+.drow .cust{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--warn);font-weight:600}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+ #stage{inset:0 0 120px 0}
+ #top{right:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+ #top h1{display:none}.tb{width:100%;justify-content:space-between;gap:4px}
+ .btn{min-height:40px;padding:0 8px;font-size:12.5px;flex:1 1 auto}
+ #panel{left:0;width:auto;top:auto;height:150px;border-left:0;border-top:1px solid var(--ln);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transition:height .25s;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.open{height:min(72vh,660px)}
+ #grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ #grab::before{content:"";display:block;margin:8px auto;width:44px;height:5px;border-radius:3px;background:var(--ln)}
+ #now{padding:0 14px 8px;background:none;border:0}
+ #toast{left:50%;max-width:calc(100vw - 24px);top:calc(62px + env(safe-area-inset-top))}
+ #clock{bottom:160px}#info{bottom:160px;max-height:45vh}
+}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal[hidden]{display:none}
+.msheet{background:#fff;color:var(--ink);border-radius:18px;width:min(440px,100%);padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.msheet h3{margin:0 0 4px;font-size:17px}.msheet p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);font-weight:700;font-size:14.5px;cursor:pointer;padding:4px 8px}
+.opts button:hover{border-color:var(--acc)}
+.msheet .cn{margin-top:12px;width:100%}
+#wlc{position:fixed;inset:0;z-index:99999;background:rgba(17,27,43,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#wlc[hidden]{display:none}
+#wlc .wbx{background:#fff;color:#1b2433;border-radius:20px;width:100%;max-width:720px;max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#wlc h2{margin:0 0 10px;font-size:26px;line-height:1.2}
+#wlc p{margin:0 0 12px;color:#2b3445}#wlc ul{margin:0 0 18px;padding-left:22px}#wlc li{margin:0 0 8px}
+#wlc .go{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#1565d8;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#wlc .wbx{padding:18px 18px 16px;font-size:15px}#wlc h2{font-size:21px}}
+</style>
+
+<style>
+#bar{position:fixed;left:16px;right:416px;bottom:16px;z-index:6;display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;align-items:flex-end}
+#bar .chip2{flex:0 0 auto;min-height:48px;padding:6px 14px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.95);font-weight:650;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);color:#14213d;text-align:left;line-height:1.15}
+#bar .chip2 small{display:block;font-weight:500;font-size:11.5px;color:#5a6579}
+#bar .chip2.done{background:#e8f5ee;border-color:#9fd3b8;color:#1e7a4c}
+#bar .chip2:disabled{opacity:.55;cursor:default}
+#pool{position:fixed;left:16px;right:416px;bottom:16px;z-index:7;display:none;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#pool.on{display:flex}
+#pool .nt{width:70px;height:70px;border-radius:16px;font:800 30px/1 Inter,system-ui;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 18px rgba(0,0,0,.25);border:3px solid rgba(255,255,255,.7)}
+#pool .nt small{font:600 10px Inter;opacity:.9;margin-top:2px}
+#pool .auto{min-height:48px;padding:6px 14px;border-radius:14px;border:1px solid var(--ln);background:#fff;font-weight:650;cursor:pointer}
+#pool .hint{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:8px 12px;font-size:13.5px;max-width:340px}
+.ghost{position:fixed;z-index:50;pointer-events:none;width:64px;height:64px;border-radius:16px;font:800 28px/64px Inter;text-align:center;color:#fff;opacity:.9;transform:translate(-50%,-50%);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.stat{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}.stat td{border-bottom:1px solid var(--ln);padding:6px 4px}.stat td:first-child{width:52%;color:var(--mu)}.stat td.n{text-align:right;font-weight:700}
+.card{background:var(--soft);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.card h4{margin:0 0 4px}.card p{margin:4px 0;font-size:14px}
+.card .chg{color:#1e7a4c;font-weight:600}
+#backL{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){#bar,#pool{left:8px;right:8px;bottom:158px}#pool .nt{width:62px;height:62px}#pool .hint{max-width:100%;order:-1;width:100%}}
+</style>
+<div id="stage"></div>
+<header id="top">
+  <h1>Виртуалды зертхана · №9<small>1-тәжірибе. ДНҚ репликациясының 3D симуляциясы</small></h1>
+  <div class="tb">
+    <a class="btn" id="backL" href="lab9-ptr-elektroforez.html">← №9 зертхана</a>
+    <button class="btn" id="camAll">Жалпы</button>
+    <button class="btn" id="camFork">Жақындату</button>
+    <button class="btn on" id="lblBtn" aria-pressed="true">Атаулар</button>
+    <button class="btn" id="resetBtn">Қайта</button>
+  </div>
+</header>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="load">3D модель жүктелуде…</div>
+<div id="bar" aria-label="Ферменттер"></div>
+<div id="pool" aria-label="Бос нуклеотидтер"></div>
+<aside id="panel">
+  <button id="grab" aria-label="Панельді ашу немесе жабу"></button>
+  <div id="now"><div class="kick" id="progT">Кезең: 0 / 7</div><div class="bar"><b id="progB"></b></div><p id="nowP">Ферменттерді әрекет ету ретімен таңдаңыз (төмендегі батырмалар).</p></div>
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="s" aria-selected="true">Барысы</button>
+    <button role="tab" data-tab="j" aria-selected="false">Журнал</button>
+    <button role="tab" data-tab="t" aria-selected="false">Теория</button>
+  </div>
+  <div id="body">
+    <section data-pane="s"><div id="card"></div><h4>Көрсеткіштер</h4><table class="stat" id="stat"></table></section>
+    <section data-pane="j" hidden><ul id="logl"><li class="empty">Репликация барысы осында жазылады.</li></ul></section>
+    <section data-pane="t" hidden class="th">
+      <h4>Репликацияның негізгі қағидалары</h4>
+      <ul><li>Тізбектер антипараллель: біреуі 5′→3′, екіншісі 3′→5′.</li><li>Комплементарлық: A–T (2 сутектік байланыс), G–C (3 сутектік байланыс).</li><li>ДНҚ-полимераза жаңа тізбекті тек 5′→3′ бағытында және тек праймердің 3′-OH тобынан бастап түзеді.</li><li>Жетекші тізбек ашаның қозғалу бағытымен үздіксіз, кешігуші тізбек қысқа Оказаки фрагменттері түрінде синтезделеді.</li><li>Репликация жартылай консервативті: әр еншілес молекулада бір аналық және бір жаңа тізбек болады.</li></ul>
+      <h4>Ферменттер мен ақуыздар</h4>
+      <ul><li><b>Топоизомераза</b> — ашаның алдындағы асқын ширатылуды (кернеуді) жояды.</li><li><b>Геликаза</b> — сутектік байланыстарды үзіп, қос тізбекті тарқатады; репликация ашасы түзіледі.</li><li><b>SSB-ақуыздар</b> — бір тізбекті ДНҚ-ны тұрақтандырады.</li><li><b>Праймаза</b> — қысқа РНҚ-праймер түзеді (РНҚ-да тиминнің орнына урацил).</li><li><b>ДНҚ-полимераза III</b> — праймерден бастап жаңа тізбекті түзеді.</li><li><b>ДНҚ-полимераза I</b> — РНҚ-праймерлерді алып тастап, орнын ДНҚ-мен толтырады.</li><li><b>ДНҚ-лигаза</b> — фрагменттер арасындағы үзілістерді фосфодиэфирлік байланыспен біріктіреді.</li></ul>
+      <p class="note">Модель жеңілдетілген: 18 нуклеотид жұбы, үш Оказаки фрагменті. Түстер: A — қызыл, T — сары, G — жасыл, C — көк, U (РНҚ) — күлгін; аналық тізбектер — қою көк, жаңа тізбектер — ашық көк.</p>
+    </section>
+  </div>
+</aside>
+<div id="wlc" role="dialog" aria-modal="true" aria-labelledby="wlcT"><div class="wbx">
+<h2 id="wlcT">ДНҚ репликациясының 3D симуляциясы</h2>
+<p>Бұл бетте ДНҚ-ның жартылай консервативті репликациясын қадамдап орындайсыз. Әр ферментті таңдағанда оның әрекеті 3D анимациямен көрсетіледі, молекуладағы өзгерістер мен көрсеткіштер панельде және журналда жазылады.</p>
+<ul>
+<li><b>Ферменттер:</b> төменгі батырмалардан ферменттерді әрекет ету ретімен таңдаңыз. Рет дұрыс болмаса, кеңес шығады.</li>
+<li><b>ДНҚ-полимераза III:</b> бос нуклеотидтерді (A, T, G, C) сүйреп, жыпылықтап тұрған орынға апарыңыз. Әр нуклеотидті қалып тізбекке комплементар етіп таңдаңыз: A–T, T–A, G–C, C–G.</li>
+<li><b>Камера:</b> бос жерді сүйресеңіз айналады, екі саусақпен немесе дөңгелекпен жақындайды. «Жақындату» батырмасы қазіргі жұмыс орнына апарады.</li>
+</ul>
+<button class="go" type="button">Бастау</button>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const FONT='Inter, system-ui, sans-serif';
+try{await Promise.race([Promise.all([document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+
+/* ================= renderer ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);const el=renderer.domElement;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde4ec);scene.fog=new THREE.Fog(0xdde4ec,45,100);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,200);camera.position.set(0,13,15);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7a88,.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,16,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:9,bottom:-9,far:50});
+sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const GLASS=new THREE.MeshPhysicalMaterial({color:0xeef8ff,roughness:.04,metalness:0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,envMapIntensity:1.4});
+const AMBER=new THREE.MeshPhysicalMaterial({color:0x8a4b14,roughness:.1,transparent:true,opacity:.55,depthWrite:false});
+const liq=(c,o=.72)=>new THREE.MeshStandardMaterial({color:c,roughness:.15,transparent:true,opacity:o,depthWrite:false});
+const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+const cyl=(rt,rb,h,m,seg=28,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+function at(m,x,y,z){m.position.set(x,y,z);return m}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function bandTex(lines,bg='#ffffff',fg='#14213d'){return canvasTex(512,180,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let fs=i?30:40;g.font=`${i?500:700} ${fs}px ${FONT}`;while(g.measureText(t).width>w*.92&&fs>16){fs-=2;g.font=`${i?500:700} ${fs}px ${FONT}`}g.fillText(t,w/2,h/2+(i-(lines.length-1)/2)*48)})})}
+function band(r,h,lines,y,bg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true,-Math.PI/2.3,Math.PI/1.15),new THREE.MeshStandardMaterial({map:bandTex(lines,bg),roughness:.8,side:THREE.DoubleSide}));m.position.y=y;return m}
+const colorOf=s=>new THREE.Color(s);
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+
+/* ================= labels ================= */
+const labels=[];let labelsOn=true;
+function makeLabel(text,small){const c=document.createElement('canvas'),g=c.getContext('2d');const fs=small?34:38;g.font=`600 ${fs}px ${FONT}`;const w=Math.ceil(g.measureText(text).width)+30;c.width=w;c.height=58;
+  g.font=`600 ${fs}px ${FONT}`;g.fillStyle='rgba(255,255,255,.93)';rr(g,2,2,w-4,54,14);g.fill();g.fillStyle='#14213d';g.textBaseline='middle';g.fillText(text,15,31);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const k=isTouch?.0062:.005;s.userData.bs=[w*k,58*k];s.scale.set(w*k,58*k,1);s.center.set(.5,0);s.renderOrder=20;s.userData.isLabel=true;return s}
+
+/* ================= registry ================= */
+const items={},pick=[];
+function reg(id,g,o){g.position.set(o.x,o.y||0,o.z);g.userData={...g.userData,id,kind:o.kind||'misc',r:o.r,h:o.h,name:o.name,info:o.info,drag:o.drag!==false,restY:o.restY||0};
+  const hit=o.box?box(...o.box,HIT):new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,o.h,12),HIT);hit.position.y=o.box?o.box[1]/2:o.h/2;hit.userData.hit=true;g.add(hit);
+  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.castShadow=!m.material.transparent;m.receiveShadow=true}});
+  scene.add(g);items[id]=g;pick.push(g);if(o.label)setLabel(g,o.label,o.ly);return g}
+function setLabel(g,text,ly){if(g.userData.label){g.remove(g.userData.label);labels.splice(labels.indexOf(g.userData.label),1)}const s=makeLabel(text,g.userData.kind==='tube');s.position.y=(ly??g.userData.h)+.18;s.visible=labelsOn;g.add(s);g.userData.label=s;labels.push(s)}
+
+
+/* ================= animation core ================= */
+const tweens=[];
+function tween(dur,fn){if(window.__fast){fn(1);return Promise.resolve()}return new Promise(res=>tweens.push({t:0,dur,fn,res}))}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;
+/* ================= replication model ================= */
+scene.background=new THREE.Color(0x0f1828);scene.fog=null;scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+sun.castShadow=false;
+const N=22,R=18,DX=.92,TW=.62,Y0=2.6;
+const X=i=>(i-10.5)*DX;
+const TOP='TACGGATCCATGCGTAAGCTGA';
+const CMP={A:'T',T:'A',G:'C',C:'G'};
+const BOT=[...TOP].map(c=>CMP[c]).join('');
+const HB={A:2,T:2,G:3,C:3,U:2};
+const BC={A:0xe74c3c,T:0xf1c40f,G:0x2ecc71,C:0x3d8bfd,U:0xc77dff};
+const COL={par:0x3567c9,neu:0x9be7ff,rna:0xc77dff};
+const mats={};const M=(c,e=0)=>{const k=c+'_'+e;return mats[k]||(mats[k]=new THREE.MeshStandardMaterial({color:c,roughness:.38,metalness:.05,emissive:c,emissiveIntensity:e}))};
+const gNode=new THREE.SphereGeometry(.2,16,12),gBase=new THREE.CylinderGeometry(.12,.12,1,12);gBase.translate(0,.5,0);
+const gLink=new THREE.CylinderGeometry(.085,.085,1,10);gLink.translate(0,.5,0);const gDot=new THREE.SphereGeometry(.06,8,6);
+const UP=V(0,1,0);
+const W=new THREE.Group();scene.add(W);const root=new THREE.Group();W.add(root);
+
+/* letters */
+const letTex={};function letter(ch){if(!letTex[ch])letTex[ch]=canvasTex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.font=`800 46px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,w/2,h/2+2)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:letTex[ch],depthTest:false,transparent:true}));s.scale.set(.42,.42,1);s.renderOrder=15;return s}
+
+function makeNt(base,kind){const g=new THREE.Group();const n=new THREE.Mesh(gNode,M(COL[kind]));const b=new THREE.Mesh(gBase,M(BC[base],.12));const l=letter(base);g.add(n,b,l);
+  g.userData={n,b,l,base,kind};root.add(g);return g}
+function setKind(nt,kind){nt.userData.kind=kind;nt.userData.n.material=M(COL[kind])}
+function setBase(nt,base){nt.userData.base=base;nt.userData.b.material=M(BC[base],.12);nt.remove(nt.userData.l);nt.userData.l=letter(base);nt.add(nt.userData.l)}
+
+const par=[[],[]],neu=[Array(N).fill(null),Array(N).fill(null)];
+for(let i=0;i<N;i++){par[0][i]=makeNt(TOP[i],'par');par[1][i]=makeNt(BOT[i],'par')}
+const mkLink=c=>{const m=new THREE.Mesh(gLink,M(c));root.add(m);return m};
+const lpar=[[],[]],lneu=[[],[]];for(let s=0;s<2;s++)for(let i=0;i<N-1;i++){lpar[s][i]=mkLink(COL.par);lneu[s][i]=mkLink(COL.neu);lneu[s][i].visible=false}
+const brk=[new Set(),new Set([5,11])];
+const dots=[];function dotSet(){const g=new THREE.Group();for(let k=0;k<3;k++){const d=new THREE.Mesh(gDot,M(0xffffff,.6));g.add(d)}root.add(g);dots.push(g);return g}
+const hbPar=[...Array(N)].map(dotSet),hbNeu=[[...Array(N)].map(dotSet),[...Array(N)].map(dotSet)];
+
+/* state */
+const S={open:Array(N).fill(0),ang:[...Array(N)].map((_,i)=>i*TW),tens:0,fin:0,topo:false,hel:0,ssb:false,prim:false,pol3:false,pol1:false,lig:false,done:false,busy:false,err:0,wrong:0,manual:0,t0:performance.now(),q:[],qi:0,auto:false,
+  fadeDown:0};
+window.__rep=S;
+
+/* positions */
+const P=V(),Q=V();
+function parPos(s,i,out){const x=X(i);
+  if(S.fin>0&&i<R){const f=S.fin,cy=s?THREE.MathUtils.lerp(-1.6,-3.1,f):THREE.MathUtils.lerp(1.6,3.1,f),cz=s?THREE.MathUtils.lerp(0,1.3,f):THREE.MathUtils.lerp(0,-1.3,f),a=(s?-Math.PI/2:Math.PI/2)+f*i*TW;return out.set(x,cy+Math.sin(a),cz+Math.cos(a))}
+  const a=S.ang[i]+(s?Math.PI:0),r=1;const cx=out.set(x,r*Math.sin(a),r*Math.cos(a));const e=ease(Math.min(1,S.open[i]));
+  if(e>0){cx.y+=((s?-Y0:Y0)-cx.y)*e;cx.z+=(0-cx.z)*e}return cx}
+function neuTarget(s,i,out){const x=X(i);
+  if(S.fin>0){const f=S.fin,cy=s?THREE.MathUtils.lerp(-1.6,-3.1,f):THREE.MathUtils.lerp(1.6,3.1,f),cz=s?THREE.MathUtils.lerp(0,1.3,f):THREE.MathUtils.lerp(0,-1.3,f),a=(s?-Math.PI/2:Math.PI/2)+f*i*TW+Math.PI;return out.set(x,cy+Math.sin(a),cz+Math.cos(a))}
+  parPos(s,i,out);out.y+=s?2:-2;return out}
+const tmpA=V(),tmpB=V(),dir=V();
+function placeBase(nt,p,q,paired){const u=nt.userData;nt.position.copy(p);
+  if(q){dir.subVectors(q,p);const d=dir.length();dir.normalize();const L=paired?Math.max(.1,d/2-.13):.85;u.b.scale.set(1,L,1);u.b.quaternion.setFromUnitVectors(UP,dir);u.l.position.copy(dir).multiplyScalar(-.48);u.l.position.y+=.0}
+  else{u.b.scale.set(1,.85,1)}}
+function updateModel(){
+  const pp=[[],[]];for(let s=0;s<2;s++)for(let i=0;i<N;i++)pp[s][i]=parPos(s,i,V());
+  const np=[[],[]];for(let s=0;s<2;s++)for(let i=0;i<N;i++){const nt=neu[s][i];if(!nt){np[s][i]=null;continue}const t=neuTarget(s,i,V());const k=nt.userData.k??1;
+    np[s][i]=k>=1?t:nt.userData.from.clone().lerp(t,ease(k))}
+  for(let s=0;s<2;s++)for(let i=0;i<N;i++){const p=pp[s][i];let q=null,paired=false;
+    if(np[s][i]&&(neu[s][i].userData.k??1)>=1){q=np[s][i];paired=true}
+    else{const o=pp[1-s][i];const d=p.distanceTo(o);if(d<2.25){q=o;paired=true}else{q=tmpA.copy(p);q.y+=s?1:-1;paired=false}}
+    placeBase(par[s][i],p,q,paired);
+    const nt=neu[s][i];if(nt){const a=np[s][i];placeBase(nt,a,p,(nt.userData.k??1)>=1)}}
+  // hydrogen bonds
+  for(let i=0;i<N;i++){const a=pp[0][i],b=pp[1][i],d=a.distanceTo(b);setDots(hbPar[i],a,b,d<2.25,HB[TOP[i]])}
+  for(let s=0;s<2;s++)for(let i=0;i<N;i++){const nt=neu[s][i];const ok=nt&&(nt.userData.k??1)>=1;setDots(hbNeu[s][i],pp[s][i],ok?np[s][i]:null,ok,ok?HB[nt.userData.base]:0)}
+  // backbone links
+  for(let s=0;s<2;s++)for(let i=0;i<N-1;i++){link(lpar[s][i],pp[s][i],pp[s][i+1]);
+    const a=neu[s][i],b=neu[s][i+1],m=lneu[s][i];const on=a&&b&&(a.userData.k??1)>=1&&(b.userData.k??1)>=1&&!brk[s].has(i);m.visible=!!on;
+    if(on){link(m,np[s][i],np[s][i+1]);const c=(a.userData.kind==='rna'||b.userData.kind==='rna')?COL.rna:COL.neu;if(m.material.color.getHex()!==c)m.material=M(c)}}
+  // downstream colour (tension)
+  const tc=new THREE.Color(COL.par).lerp(new THREE.Color(0xff3b30),S.tens);const tm=M(0x000000);tm.color.copy(tc);tm.emissive.copy(tc);tm.emissiveIntensity=S.tens*.5;
+  for(let s=0;s<2;s++)for(let i=0;i<N;i++){const down=S.open[i]<.05&&S.tens>0.01;par[s][i].userData.n.material=down?tm:M(COL.par);if(i<N-1)lpar[s][i].material=down&&S.open[i+1]<.05?tm:M(COL.par)}
+  // fade downstream at the end
+  const vis=S.fadeDown<.99;for(let s=0;s<2;s++)for(let i=R;i<N;i++){par[s][i].visible=vis;if(i<N-1)lpar[s][i].visible=vis;hbPar[i].visible=hbPar[i].visible&&vis}
+  lpar[0][R-1].visible=lpar[1][R-1].visible=vis&&S.fin<.02;
+  // SSB
+  for(const b of ssb){const p=pp[b.userData.s][b.userData.i];b.position.set(p.x+DX/2,p.y+(b.userData.s?-.42:.42),p.z)}
+  ends(pp,np)}
+function setDots(g,a,b,on,n){g.visible=!!on;if(!on)return;const m=tmpB.addVectors(a,b).multiplyScalar(.5);dir.subVectors(b,a).normalize();
+  g.children.forEach((d,k)=>{d.visible=k<n;const off=(k-(n-1)/2)*.075;d.position.copy(m).addScaledVector(dir,off)})}
+function link(m,a,b){dir.subVectors(b,a);const d=dir.length();m.position.copy(a);m.scale.set(1,d,1);m.quaternion.setFromUnitVectors(UP,dir.normalize())}
+
+/* end labels 5'/3' */
+const endL={};function endLabel(k,t){const s=makeLabel(t,true);s.center.set(.5,.5);root.add(s);endL[k]=s;return s}
+endLabel('p0a',"3′");endLabel('p0b',"5′");endLabel('p1a',"5′");endLabel('p1b',"3′");endLabel('n0a',"5′");endLabel('n0b',"3′");endLabel('n1a',"3′");endLabel('n1b',"5′");
+function ends(pp,np){const last=S.fadeDown>.99||S.fin>0?R-1:N-1;
+  endL.p0a.position.copy(pp[0][0]).add(V(-.75,0,0));endL.p0b.position.copy(pp[0][last]).add(V(.75,0,0));
+  endL.p1a.position.copy(pp[1][0]).add(V(-.75,0,0));endL.p1b.position.copy(pp[1][last]).add(V(.75,0,0));
+  for(let s=0;s<2;s++){const idx=np[s].map((p,i)=>p&&(neu[s][i].userData.k??1)>=1?i:-1).filter(i=>i>=0);const a=endL['n'+s+'a'],b=endL['n'+s+'b'];
+    a.visible=b.visible=labelsOn&&idx.length>0;if(idx.length){a.position.copy(np[s][idx[0]]).add(V(-.75,0,0));b.position.copy(np[s][idx[idx.length-1]]).add(V(.75,0,0))}}}
+
+/* ================= enzymes ================= */
+const ENZ={
+ topo:{n:'Топоизомераза',c:0xff9f43},hel:{n:'Геликаза',c:0x1dd1a1},ssb:{n:'SSB-ақуыздар',c:0xfeca57},prim:{n:'Праймаза',c:0xff6fa8},
+ pol3:{n:'ДНҚ-полимераза III',c:0x6c5ce7},pol1:{n:'ДНҚ-полимераза I',c:0x00b8b8},lig:{n:'ДНҚ-лигаза',c:0xee5253}};
+const ORDER_UI=['prim','lig','hel','pol1','topo','pol3','ssb'];
+const OFF=V(0,9,6);
+function enzGroup(id,build,ly){const g=new THREE.Group();build(g,M(ENZ[id].c,.18));const lb=makeLabel(ENZ[id].n);lb.position.y=ly;g.add(lb);labels.push(lb);lb.visible=labelsOn;g.position.copy(OFF);g.visible=false;W.add(g);return g}
+const E={};
+E.topo=enzGroup('topo',(g,m)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(1.45,.34,14,40),m);t.rotation.y=Math.PI/2;g.add(t);const t2=new THREE.Mesh(new THREE.TorusGeometry(1.45,.12,8,40,1.2),M(0xffffff,.5));t2.rotation.y=Math.PI/2;g.add(t2);g.userData.cut=t2},2.1);
+E.hel=enzGroup('hel',(g,m)=>{for(let k=0;k<6;k++){const a=k/6*Math.PI*2;const s=new THREE.Mesh(new THREE.SphereGeometry(.46,18,14),m);s.position.set(0,Math.sin(a)*1.3,Math.cos(a)*1.3);g.add(s)}},2.1);
+E.prim=enzGroup('prim',(g,m)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.62,20,16),m);s.scale.set(1.25,.9,.9);g.add(s)},1.0);
+const pol3Build=(g,m)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.78,22,18),m);s.position.z=.55;g.add(s);const c=new THREE.Mesh(new THREE.TorusGeometry(.62,.16,10,30),M(0xa29bfe,.2));c.rotation.y=Math.PI/2;g.add(c)};
+E.pol3L=enzGroup('pol3',pol3Build,1.5);E.pol3G=enzGroup('pol3',pol3Build,1.5);
+E.pol1=enzGroup('pol1',(g,m)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.62,20,16),m);s.position.z=.5;g.add(s)},1.2);
+E.lig=enzGroup('lig',(g,m)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.55,.2,12,30,4.6),m);t.rotation.y=Math.PI/2;t.position.z=.2;g.add(t)},1.1);
+async function fly(o,p,dur=.7){o.visible=true;const a=o.position.clone();await tween(dur,k=>o.position.lerpVectors(a,p,k))}
+const ssb=[];
+
+/* nick markers */
+const nicks=[];const gNick=new THREE.TorusGeometry(.36,.09,8,24);
+function addNick(s,i){const m=new THREE.Mesh(gNick,M(0xff4757,.9));m.userData={s,i};m.renderOrder=11;root.add(m);nicks.push(m);return m}
+function nickPos(m){const a=neuTarget(m.userData.s,m.userData.i,V()),b=neuTarget(m.userData.s,m.userData.i+1,V());return a.add(b).multiplyScalar(.5)}
+
+/* ================= UI ================= */
+const toastEl=$('#toast');let toastTO;
+function toast(msg,kind=''){toastEl.textContent=msg;toastEl.className='show '+kind;clearTimeout(toastTO);toastTO=setTimeout(()=>toastEl.className=kind,kind==='warn'?4200:4200)}
+const logEl=$('#logl');function tm(){const s=Math.floor((performance.now()-S.t0)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function log(msg){const li=document.createElement('li');const t=document.createElement('time');t.textContent=tm();li.append(t,msg);logEl.querySelector('.empty')?.remove();logEl.prepend(li)}
+function setCard(id,f,ch){const old=[...$('#card').querySelectorAll('.card')].slice(0,2).map(c=>{c.style.opacity='.62';return c.outerHTML}).join('');
+  $('#card').innerHTML=`<div class="card"><h4>${ENZ[id]?ENZ[id].n:id}</h4><p>${f}</p>${ch?`<p class="chg">Болған өзгеріс: ${ch}</p>`:''}</div>`+old}
+const STG=['topo','hel','ssb','prim','pol3','pol1','lig'];
+function stageN(){return [S.topo,S.hel===2,S.ssb,S.prim,S.pol3,S.pol1,S.lig].filter(Boolean).length}
+function nowText(t){$('#nowP').textContent=t}
+function cnt(){const opened=S.open.slice(0,R).filter(v=>v>.95).length;const hbTot=[...TOP.slice(0,R)].reduce((a,c)=>a+HB[c],0);const hbBr=[...TOP.slice(0,R)].reduce((a,c,i)=>a+(S.open[i]>.95?HB[c]:0),0);
+  const L=neu[0].filter(n=>n&&n.userData.kind==='neu').length,Lr=neu[0].filter(n=>n&&n.userData.kind==='rna').length,G2=neu[1].filter(n=>n&&n.userData.kind==='neu').length,Gr=neu[1].filter(n=>n&&n.userData.kind==='rna').length;
+  const frag=[0,1,2].filter(k=>[0,1,2,3].every(j=>neu[1][6*k+j]&&neu[1][6*k+j].userData.kind!=='rna')).length;
+  let hbNew=0;for(let s=0;s<2;s++)neu[s].forEach(n=>{if(n)hbNew+=HB[n.userData.base]});
+  let pd=0;for(let s=0;s<2;s++)for(let i=0;i<N-1;i++)if(neu[s][i]&&neu[s][i+1]&&!brk[s].has(i))pd++;
+  return {opened,hbTot,hbBr,L,Lr,G2,Gr,frag,hbNew,pd,primers:(Lr?1:0)+[4,10,16].filter(i=>neu[1][i]&&neu[1][i].userData.kind==='rna').length}}
+function stats(){const c=cnt();const rows=[
+ ['Ширатылу кернеуі (аша алдында)',S.tens>.1?'<span style="color:#c2410c">жоғары — асқын ширатылу</span>':S.topo?'қалыпты (топоизомераза жояды)':'қалыпты'],
+ ['Тарқатылған нуклеотид жұптары',`${c.opened} / ${R}`],
+ ['Үзілген сутектік байланыстар',`${c.hbBr} / ${c.hbTot}`],
+ ['Тұрақтандырылған бір тізбекті учаскелер (SSB)',`${ssb.length}`],
+ ['РНҚ-праймерлер',`${c.primers}${c.Lr+c.Gr?` (${c.Lr+c.Gr} рибонуклеотид)`:''}`],
+ ['Жетекші тізбек (үздіксіз)',`${c.L} / ${R} нуклеотид`],
+ ['Кешігуші тізбек',`${c.G2} / ${R} нуклеотид; Оказаки фрагменттері: ${c.frag} / 3`],
+ ['Жаңа сутектік байланыстар',`${c.hbNew}`],
+ ['Жаңа фосфодиэфирлік байланыстар',`${c.pd} / ${2*(R-1)}`],
+ ['Үзілістер (никтер)',`${nicks.length}`],
+ ['Комплементар емес таңдау',`${S.wrong}`],
+ ['Ферменттер ретіндегі қателер',`${S.err}`]];
+  $('#stat').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+  const n=stageN();$('#progT').textContent=S.done?'Репликация аяқталды: 7 / 7':`Кезең: ${n} / 7`;$('#progB').style.width=(n/7*100)+'%'}
+function bar(){const done={topo:S.topo,hel:S.hel===2,ssb:S.ssb,prim:S.prim,pol3:S.pol3,pol1:S.pol1,lig:S.lig};
+  $('#bar').innerHTML=ORDER_UI.map(id=>`<button class="chip2 ${done[id]?'done':''}" data-e="${id}" ${S.busy||S.done?'disabled':''}>${ENZ[id].n}<small>${done[id]?'қолданылды':'қолдану'}</small></button>`).join('');
+  $$('#bar .chip2').forEach(b=>b.onclick=()=>apply(b.dataset.e));$('#bar').style.display=S.q.length&&!S.pol3?'none':'flex'}
+function refresh(){stats();bar()}
+
+/* ================= actions ================= */
+const hb=i=>HB[TOP[i]];
+async function apply(id){if(S.busy||S.done)return;
+  const ok={topo:!S.topo,hel:S.hel<2,ssb:!S.ssb,prim:!S.prim,pol3:!S.pol3,pol1:!S.pol1,lig:!S.lig};
+  if(!ok[id]){toast(`${ENZ[id].n} өз қызметін атқарып болды.`);return}
+  S.busy=true;bar();try{await ({topo:doTopo,hel:doHel,ssb:doSSB,prim:doPrim,pol3:doPol3,pol1:doPol1,lig:doLig})[id]()}finally{S.busy=false;refresh()}}
+function bad(msg){S.err++;toast(msg,'warn');log('Ескерту: '+msg)}
+
+async function doTopo(){const p=V(X(19.5),0,0);E.topo.position.set(p.x,7,4);await fly(E.topo,p,.9);
+  const cut=E.topo.userData.cut;await tween(.5,k=>{cut.rotation.x=k*Math.PI*2});
+  const t0=S.tens,a0=S.ang.slice();await tween(1.3,k=>{S.tens=t0*(1-k);for(let i=0;i<N;i++)S.ang[i]=a0[i]+(i*TW-a0[i])*k});S.tens=0;S.topo=true;
+  log('Топоизомераза ашаның алдындағы қос тізбекке байланды: бір тізбекті уақытша үзіп, бұрап, қайта біріктіреді.');
+  setCard('topo','ДНҚ тізбегін уақытша үзіп, оны айналдырады да қайта біріктіреді. Осылайша тарқату кезінде ашаның алдында жиналатын асқын ширатылу (суперспиральдық) кернеуін жояды.',t0>.1?'аша алдындағы асқын ширатылу жойылды (кернеу көрсеткіші қалыпқа түсті), тоқтап қалған геликаза жұмысын жалғастырады.':'фермент ашаның алдындағы учаскеге орналасты; тарқату барысында кернеу жиналмайды.');
+  refresh();if(S.hel===1){toast('Кернеу жойылды. Геликаза тарқатуды жалғастырады.','ok');await helRun()}else toast('Топоизомераза ашаның алдына орналасты.','ok')}
+async function helRun(){const x0=E.hel.position.x,x1=X(R)-.2;const start=S.open.slice();
+  await tween(window.__fast?0:4.2,k=>{const xh=x0+(x1-x0)*k;E.hel.position.x=xh;for(let i=0;i<R;i++){const v=THREE.MathUtils.clamp((xh-X(i))/1.6,0,1);S.open[i]=Math.max(start[i],v)}E.hel.rotation.x+=.08});
+  for(let i=0;i<R;i++)S.open[i]=1;S.hel=2;const c=cnt();
+  log(`Геликаза ${R} нуклеотид жұбын тарқатты: ${c.hbBr} сутектік байланыс үзілді, репликация ашасы түзілді.`);
+  setCard('hel','АТФ энергиясы есебінен комплементар негіздер арасындағы сутектік байланыстарды үзіп, қос тізбекті тарқатады. Нәтижесінде репликация ашасы түзіледі.',`${R} жұп тарқатылды, ${c.hbBr} сутектік байланыс үзілді (A–T жұбында 2, G–C жұбында 3); екі аналық тізбек бір-бірінен ажырады.`);
+  toast('Репликация ашасы түзілді: тізбектер ажырады.','ok')}
+async function doHel(){if(S.hel===0){E.hel.position.set(X(-1.5),7,4);await fly(E.hel,V(X(-1.2),0,0),.9)}
+  if(!S.topo){// stall with overwinding
+    const x0=E.hel.position.x,x1=X(4);const a0=S.ang.slice();
+    await tween(window.__fast?0:2.2,k=>{const xh=x0+(x1-x0)*k;E.hel.position.x=xh;for(let i=0;i<R;i++)S.open[i]=Math.max(S.open[i],THREE.MathUtils.clamp((xh-X(i))/1.6,0,1));
+      S.tens=k;for(let i=5;i<N;i++)S.ang[i]=a0[i]+k*.5*(i-5)*TW;E.hel.rotation.x+=.08});
+    S.hel=1;log('Геликаза 4 жұпты тарқатып, тоқтады: аша алдында асқын ширатылу кернеуі жиналды.');
+    setCard('hel','Қос тізбекті тарқатады. Бірақ тарқатылған әр орам ашаның алдындағы учаскені одан әрі бұрайды.','4 жұп қана тарқатылды; алдыңғы учаске асқын ширатылды (қызыл түс), кернеу геликазаның қозғалысын тоқтатты.');
+    bad('Аша алдында асқын ширатылу кернеуі жиналды, геликаза тоқтады. Кернеуді жоятын фермент қажет.');return}
+  await helRun()}
+async function doSSB(){if(S.hel<2){bad('SSB-ақуыздар бір тізбекті ДНҚ-ға байланысады, ал тізбектер әлі тарқатылмаған.');return}
+  const g=new THREE.SphereGeometry(.3,14,10);
+  for(let i=0;i<R;i+=2)for(let s=0;s<2;s++){if(neu[s][i])continue;const m=new THREE.Mesh(g,M(ENZ.ssb.c,.15));m.userData={s,i};m.scale.setScalar(.01);root.add(m);ssb.push(m)}
+  await tween(.8,k=>ssb.forEach(m=>m.scale.setScalar(Math.max(.01,k))));S.ssb=true;
+  log(`SSB-ақуыздар (${ssb.length} молекула) бір тізбекті аналық тізбектерге байланысты.`);
+  setCard('ssb','Бір тізбекті ДНҚ-ға байланысып, тізбектердің қайта жұптасуын және шпилька (ілмек) түзуін болдырмайды, оларды нуклеазалардан қорғайды.',`екі аналық тізбекке ${ssb.length} SSB молекуласы байланысты; тізбектер ажыраған күйде тұрақтанды.`);
+  toast('Бір тізбекті учаскелер тұрақтандырылды.','ok')}
+function rmSSB(s,i){for(let k=ssb.length-1;k>=0;k--){const m=ssb[k];if(m.userData.s===s&&(m.userData.i===i||m.userData.i===i-1)){root.remove(m);ssb.splice(k,1)}}}
+const rnaOf=b=>b==='T'?'U':b;
+async function addNt(s,i,base,kind,from,dur=.35){const nt=makeNt(base,kind);nt.userData.from=from.clone();nt.userData.k=0;neu[s][i]=nt;rmSSB(s,i);
+  await tween(dur,k=>nt.userData.k=k);nt.userData.k=1}
+async function doPrim(){if(S.hel<2){bad('Праймазаға бір тізбекті матрица қажет: алдымен қос тізбекті тарқату керек.');return}
+  if(!S.ssb){const o=S.open.slice();await tween(.9,k=>{for(let i=0;i<R;i++)S.open[i]=1-.45*Math.sin(k*Math.PI)});for(let i=0;i<R;i++)S.open[i]=o[i];
+    bad('Тұрақтандырылмаған бір тізбекті ДНҚ қайта жұптасуға бейім: тізбектер қайта жақындады. Алдымен бір тізбекті учаскелерді тұрақтандыру керек.');return}
+  const plan=[[0,[0,1]],[1,[5,4]],[1,[11,10]],[1,[17,16]]];
+  for(const [s,ii] of plan){const ref=neuTarget(s,ii[0],V());await fly(E.prim,ref.clone().add(V(0,0,1.1)),.55);
+    for(const i of ii){const b=rnaOf(s?TOP[i]:CMP[TOP[i]]);await addNt(s,i,b,'rna',E.prim.position,.3)}}
+  await fly(E.prim,OFF,.6);E.prim.visible=false;S.prim=true;
+  log('Праймаза 4 РНҚ-праймер түзді: жетекші тізбекке 1, кешігуші тізбекке 3 (әр Оказаки фрагментіне бір праймер).');
+  setCard('prim','Матрицаға комплементар қысқа РНҚ-праймер синтездейді. ДНҚ-полимераза синтезді жаңадан бастай алмайды, ол тек праймердің бос 3′-OH тобына нуклеотид жалғайды.','4 РНҚ-праймер түзілді (күлгін): жетекші тізбекке 1, кешігуші тізбекке 3. Праймерде тиминнің орнына урацил (U) бар.');
+  toast('РНҚ-праймерлер түзілді.','ok')}
+
+/* polymerase III: user places nucleotides */
+function buildQueue(){const q=[];const L=a=>{for(const i of a)q.push([0,i])},G=a=>{for(const i of a)q.push([1,i])};
+  L([2,3,4,5]);G([3,2,1,0]);L([6,7,8,9,10,11]);G([9,8,7,6]);L([12,13,14,15,16,17]);G([15,14,13,12]);return q}
+const slot=new THREE.Group();{const r=new THREE.Mesh(new THREE.TorusGeometry(.42,.06,8,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false}));r.renderOrder=12;const s=new THREE.Mesh(new THREE.SphereGeometry(.24,14,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthTest:false}));s.renderOrder=12;slot.add(r,s);slot.visible=false;W.add(slot)}
+let polDone;
+async function doPol3(){if(S.hel<2||!S.prim){bad(S.hel<2?'ДНҚ-полимеразаға бір тізбекті матрица қажет.':'ДНҚ-полимераза синтезді жаңадан бастай алмайды: бос 3′-OH тобы бар праймер қажет.');return}
+  S.q=buildQueue();S.qi=0;bar();await fly(E.pol3L,neuTarget(0,2,V()).add(V(0,0,.9)),.6);await fly(E.pol3G,neuTarget(1,3,V()).add(V(0,0,.9)),.6);
+  log('ДНҚ-полимераза III праймерлердің 3′-ұштарына байланысты.');
+  setCard('pol3','Праймердің 3′-OH тобына матрицаға комплементар дезоксирибонуклеотидтерді қосып, жаңа тізбекті тек 5′→3′ бағытында синтездейді. Сәйкес келмеген нуклеотидті 3′→5′ экзонуклеазалық белсенділігімен алып тастайды.','синтез басталды. Бос нуклеотидтерді жыпылықтаған орынға сүйреңіз.');
+  poolOn(true);nextSlot();await new Promise(r=>polDone=r);poolOn(false);slot.visible=false;
+  await fly(E.pol3L,OFF,.6);await fly(E.pol3G,OFF,.6);E.pol3L.visible=E.pol3G.visible=false;S.pol3=true;S.q=[];
+  const c=cnt();log(`ДНҚ-полимераза III синтезді аяқтады: жетекші тізбекте ${c.L}, кешігуші тізбекте ${c.G2} дезоксирибонуклеотид; 3 Оказаки фрагменті.`);
+  setCard('pol3','Жаңа тізбектерді 5′→3′ бағытында синтездейді.',`жетекші тізбек ашаның қозғалу бағытымен үздіксіз (${c.L} нуклеотид), кешігуші тізбек қарсы бағытта 3 Оказаки фрагменті түрінде (${c.G2} нуклеотид) түзілді. Фрагменттер арасында үзілістер және РНҚ-праймерлер қалды.`);
+  toast('Жетекші және кешігуші тізбектер синтезделді.','ok')}
+function curSlot(){return S.q[S.qi]}
+function nextSlot(){const c=curSlot();if(!c){slot.visible=false;polDone&&polDone();return}const [s,i]=c;slot.visible=true;slot.position.copy(neuTarget(s,i,V()));
+  const pol=s?E.pol3G:E.pol3L;const tgt=neuTarget(s,i,V()).add(V(s?-.5:.5,0,.9));fly(pol,tgt,.25);
+  const tb=s?BOT[i]:TOP[i];poolHint(`${s?'Кешігуші':'Жетекші'} тізбек: матрицада <b>${tb}</b>. Оған комплементар нуклеотидті таңдаңыз.`);
+  // keep slot in view
+  const sw=slot.getWorldPosition(V()),v=sw.clone().project(camera);if(Math.abs(v.x)>.85||Math.abs(v.y)>.85){const d=sw.clone().sub(controls.target);d.z=0;camTo({t:controls.target.clone().add(d),p:camera.position.clone().add(d)},.6)}}
+let placing=false;
+async function place(b){const c=curSlot();if(!c||placing)return false;const [s,i]=c;const tb=s?BOT[i]:TOP[i];
+  if(b!==CMP[tb]){S.wrong++;toast(`${b} матрицадағы ${tb} нуклеотидіне комплементар емес (${tb}–${CMP[tb]}). Полимераза оны қосқан жоқ.`,'warn');log(`Қате таңдау: ${tb} қарсысына ${b} ұсынылды — қосылмады.`);stats();
+    const ghost=makeNt(b,'neu');ghost.position.copy(slot.position).add(V(0,s?-1.2:1.2,1.5));ghost.userData.b.visible=true;await tween(.45,k=>{ghost.position.lerp(slot.position,k*.2);ghost.scale.setScalar(1-k*.6)});root.remove(ghost);return false}
+  placing=true;const from=slot.position.clone().add(V(0,s?-1.6:1.6,2));await addNt(s,i,b,'neu',from,.3);placing=false;
+  S.qi++;const nx=curSlot();
+  if(s===1&&i%6===0){const k=i/6;{log(`Оказаки фрагменті ${k+1} аяқталды (РНҚ-праймер + 4 дезоксирибонуклеотид).`);if(!S.auto)toast(`Оказаки фрагменті ${k+1} аяқталды. Кешігуші тізбектің полимеразасы ашаға жақын жаңа праймерге ауысады.`,'ok')}}
+  if(s===0&&i===R-1)log('Жетекші тізбек үздіксіз синтезделді.');
+  S.manual+=S.auto?0:1;if(S.manual>=6)$('#autoB')?.removeAttribute('hidden');stats();nextSlot();return true}
+async function autoFill(){S.auto=true;$('#autoB')?.setAttribute('hidden','');while(curSlot()){const [s,i]=curSlot();await place(CMP[s?BOT[i]:TOP[i]]);if(!window.__fast)await tween(.12,()=>{})}S.auto=false}
+
+async function doPol1(){if(!S.pol3){bad(S.prim?'Алдымен жаңа тізбектер синтезделуі керек.':'Алмастыратын РНҚ-праймер әлі жоқ.');return}
+  const plan=[[0,[1,0],1],[1,[5,4],3],[1,[11,10],9],[1,[17,16],15]];
+  for(const [s,ii,nk] of plan){await fly(E.pol1,neuTarget(s,ii[0],V()).add(V(0,0,1)),.55);
+    for(const i of ii){const nt=neu[s][i];await tween(.3,k=>nt.scale.setScalar(1-.4*Math.sin(k*Math.PI)));setKind(nt,'neu');if(nt.userData.base==='U')setBase(nt,'T')}
+    addNick(s,nk)}
+  brk[0]=new Set([1]);brk[1]=new Set([3,9,15]);
+  await fly(E.pol1,OFF,.6);E.pol1.visible=false;S.pol1=true;
+  log('ДНҚ-полимераза I 4 РНҚ-праймерді алып тастап, орнын дезоксирибонуклеотидтермен толтырды; 4 үзіліс (ник) қалды.');
+  setCard('pol1','5′→3′ экзонуклеазалық белсенділігімен РНҚ-праймерлерді алып тастап, орнын ДНҚ-мен толтырады.','барлық праймерлер ДНҚ-мен алмастырылды (U → T, күлгін → ашық көк). Фрагменттер арасында фосфодиэфирлік байланысы жоқ 4 үзіліс (қызыл сақина) қалды.');
+  toast('Праймерлер алмастырылды; үзілістер қалды.','ok')}
+async function doLig(){if(!S.pol1){bad(S.pol3?'Үзіліс орындарында әлі РНҚ-праймерлер тұр: лигаза тек ДНҚ ұштарын біріктіреді. Алдымен праймерлерді алмастыру керек.':'Біріктіретін ДНҚ фрагменттері әлі түзілмеген.');return}
+  for(const m of nicks.slice()){await fly(E.lig,nickPos(m).add(V(0,0,.7)),.5);await tween(.35,k=>m.scale.setScalar(1-k));brk[m.userData.s].delete(m.userData.i);root.remove(m);nicks.splice(nicks.indexOf(m),1);stats()}
+  await fly(E.lig,OFF,.6);E.lig.visible=false;S.lig=true;
+  log('ДНҚ-лигаза 4 үзілісті фосфодиэфирлік байланыспен біріктірді: жаңа тізбектер үздіксіз.');
+  setCard('lig','Көршілес нуклеотидтердің 3′-OH және 5′-фосфат топтары арасында фосфодиэфирлік байланыс түзіп, үзілістерді біріктіреді.','4 үзіліс жабылды; Оказаки фрагменттері біртұтас кешігуші тізбекке бірікті.');
+  toast('Үзілістер біріктірілді. Еншілес молекулалар қайта ширатылуда…','ok');await finish()}
+async function finish(){fly(E.topo,OFF,.8);fly(E.hel,OFF,.8);await tween(.8,k=>S.fadeDown=k);E.topo.visible=E.hel.visible=false;
+  await tween(window.__fast?0:3,k=>S.fin=k);S.fin=1;S.done=true;
+  dl1.visible=dl2.visible=true;
+  log('Репликация аяқталды: 2 еншілес ДНҚ молекуласы түзілді, әрқайсысында бір аналық және бір жаңа тізбек (жартылай консервативті репликация).');
+  setCard('Нәтиже','Екі еншілес ДНҚ молекуласы қос спиральға қайта ширатылды.','әр молекулада бір аналық (көк) және бір жаңа (ашық көк) тізбек бар — репликация жартылай консервативті. Жаңа тізбектердің нуклеотидтер реті аналық тізбектерге комплементар.');
+  nowText('Репликация аяқталды. Нәтижелер «Барысы» және «Журнал» бөлімдерінде.');try{localStorage.setItem('lab9_rep3d',JSON.stringify({t:Date.now(),err:S.err,wrong:S.wrong}))}catch(e){}refresh();camGo('all')}
+const dl1=makeLabel('Еншілес ДНҚ 1'),dl2=makeLabel('Еншілес ДНҚ 2');dl1.position.set(X(R)+1.3,3.1,-1.3);dl2.position.set(X(R)+1.3,-3.1,1.3);[dl1,dl2].forEach(l=>{l.center.set(0,.5);W.add(l);labels.push(l);l.visible=false});
+const tagL=makeLabel('Жетекші тізбек',true),tagG=makeLabel('Кешігуші тізбек (Оказаки фрагменттері)',true);[tagL,tagG].forEach(l=>{W.add(l);labels.push(l);l.visible=false});
+
+/* ================= pool (drag & drop) ================= */
+const pool=$('#pool');
+pool.innerHTML='<div class="hint" id="pHint"></div>'+['A','T','G','C'].map(b=>`<div class="nt" data-b="${b}" role="button" tabindex="0" aria-label="${b} нуклеотиді" style="background:#${BC[b].toString(16).padStart(6,'0')}">${b}<small>${{A:'аденин',T:'тимин',G:'гуанин',C:'цитозин'}[b]}</small></div>`).join('')+'<button class="auto" id="autoB" hidden>Қалғанын автоматты толтыру</button>';
+function poolHint(h){$('#pHint').innerHTML=h}
+function poolOn(on){pool.classList.toggle('on',on);$('#bar').style.display=on?'none':'flex';tagL.visible=tagG.visible=on||S.pol3}
+$('#autoB').onclick=autoFill;
+pool.querySelectorAll('.nt').forEach(d=>{
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();place(d.dataset.b)}});
+  d.addEventListener('pointerdown',e=>{e.preventDefault();const b=d.dataset.b;const gh=document.createElement('div');gh.className='ghost';gh.textContent=b;gh.style.background=d.style.background;gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';document.body.append(gh);
+    const sx=e.clientX,sy=e.clientY;let moved=false;try{d.setPointerCapture(e.pointerId)}catch(_){}
+    const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8)moved=true;gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px'};
+    const up=ev=>{d.removeEventListener('pointermove',mv);d.removeEventListener('pointerup',up);d.removeEventListener('pointercancel',up);gh.remove();
+      if(!moved){place(b);return}
+      const r=el.getBoundingClientRect(),v=slot.getWorldPosition(V()).project(camera);const px=r.left+(v.x+1)/2*r.width,py=r.top+(1-v.y)/2*r.height;
+      if(Math.hypot(ev.clientX-px,ev.clientY-py)<110)place(b);else toast('Нуклеотидті жыпылықтаған орынға апарыңыз.','warn')};
+    d.addEventListener('pointermove',mv);d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up)})});
+window.__place=place;window.__apply=apply;window.__auto=autoFill;
+
+/* ================= camera ================= */
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;controls.maxDistance=80;
+controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+async function camTo(g,dur=.8){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,g.p,k);controls.target.lerpVectors(t0,g.t,k)})}
+const VERT=()=>camera.aspect<.8;
+function camGoal(k){const a=Math.max(.35,camera.aspect),tn=Math.tan(THREE.MathUtils.degToRad(21));if(k==='all'){const d=VERT()?Math.max(11.4/tn,4.6/(tn*a)):Math.min(62,12.2/(tn*Math.min(a,1.7)));return {t:V(0,0,0),p:V(0,d*.18,d)}}
+  let t=V(0,0,0);if(slot.visible)t=slot.getWorldPosition(V());else if(S.hel===1)t=V(X(5),0,0).applyMatrix4(W.matrixWorld);else if(S.hel===2&&!S.done)t=V(X(R-2),0,0).applyMatrix4(W.matrixWorld);
+  return {t,p:t.clone().add(V(0,2.6,9.5))}}
+function camGo(k){camTo(camGoal(k))}
+$('#camAll').onclick=()=>camGo('all');$('#camFork').onclick=()=>camGo('fork');
+$('#lblBtn').onclick=()=>{labelsOn=!labelsOn;$('#lblBtn').classList.toggle('on',labelsOn);$('#lblBtn').setAttribute('aria-pressed',labelsOn);labels.forEach(s=>s.visible=labelsOn);
+  for(const k in endL)endL[k].visible=labelsOn;dl1.visible=dl2.visible=labelsOn&&S.done;tagL.visible=tagG.visible=labelsOn&&(S.q.length>0||S.pol3)};
+$('#resetBtn').onclick=()=>location.reload();
+// double tap / double click zoom
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let lastTap=0,tapX=0,tapY=0,downX=0,downY=0;
+el.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY});
+el.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-downX,e.clientY-downY)>8)return;const now=performance.now();
+  if(now-lastTap<380&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<30){lastTap=0;const r=el.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+    const objs=[];root.traverse(o=>{if(o.isMesh&&o.visible)objs.push(o)});Object.values(E).forEach(g=>g.visible&&g.traverse(o=>o.isMesh&&objs.push(o)));
+    const h=ray.intersectObjects(objs,false)[0];const t=h?h.point.clone():controls.target.clone();const d=camera.position.clone().sub(controls.target).normalize();camTo({t,p:t.clone().add(d.multiplyScalar(5.5))},.6)}
+  else{lastTap=now;tapX=e.clientX;tapY=e.clientY}});
+
+/* ================= panel ================= */
+let sheetOpen=false;const MOB=matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)');
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);if(MOB.matches&&!sheetOpen)toggleSheet()});
+function toggleSheet(){sheetOpen=!sheetOpen;$('#panel').classList.toggle('open',sheetOpen)}
+$('#grab').onclick=toggleSheet;
+
+/* ================= loop ================= */
+let last=performance.now();const lp=V();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.res()}}
+  updateModel();
+  if(slot.visible){const k=.75+.25*Math.sin(now/160);slot.scale.setScalar(k);slot.children[0].lookAt(camera.position)}
+  for(const m of nicks){m.position.copy(nickPos(m));m.scale.setScalar(.85+.2*Math.sin(now/200))}
+  if(tagL.visible){tagL.position.set(X(13),1.25,.2);tagG.position.set(X(5),-1.25,.2)}
+  if(S.tens>0.01&&!S.topo){for(let s=0;s<2;s++)for(let i=6;i<N;i++)par[s][i].position.x+=Math.sin(now/40+i)*.01*S.tens}
+  controls.update();
+  const dcam=camera.position.distanceTo(controls.target);for(let s=0;s<2;s++)for(let i=0;i<N;i++){par[s][i].userData.l.visible=dcam<16;const n=neu[s][i];if(n)n.userData.l.visible=dcam<16}
+  if(labelsOn)for(const s of labels){if(!s.visible)continue;s.getWorldPosition(lp);const dd=camera.position.distanceTo(lp);const f=THREE.MathUtils.clamp(dd/16,.3,2.6);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  for(const k in endL){const s=endL[k];s.getWorldPosition(lp);const f=THREE.MathUtils.clamp(camera.position.distanceTo(lp)/16,.3,2.6);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+let wasV=null;function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const v=VERT();if(v!==wasV){W.rotation.z=v?-Math.PI/2:0;W.updateMatrixWorld(true);if(wasV!==null){const g=camGoal('all');camera.position.copy(g.p);controls.target.copy(g.t)}wasV=v}}
+new ResizeObserver(resize).observe(stage);resize();
+{const g=camGoal('all');camera.position.copy(g.p);controls.target.copy(g.t)}
+setCard('ДНҚ молекуласы',`Аналық ДНҚ қос тізбектен тұрады: тізбектер антипараллель (жоғарғысы 3′→5′, төменгісі 5′→3′), негіздер комплементар жұптасқан: A–T (2 сутектік байланыс, ақ нүктелер), G–C (3 сутектік байланыс).`,'');
+refresh();requestAnimationFrame(loop);$('#load').remove();
+{const w=$('#wlc');const close=()=>{w.hidden=true;document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape'||e.key==='Enter')close()};w.querySelector('.go').onclick=close;document.addEventListener('keydown',k);setTimeout(()=>{try{w.querySelector('.go').focus({preventScroll:true})}catch(e){}},50)}
+}
+
+</script></body></html>

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Виртуалды зертхана №15: зат алмасудың интеграцияланған схемалары</title>
+<meta name="claude:search" content="№15 зертханалық сабаққа арналған 3D виртуалды зертхана: көмірсулар, липидтер және нәруыздар алмасуының интеграцияланған схемасын құрастыру, түйінді метаболиттер, ферменттер, гормондық реттелу, тоқ күй мен аш күйдегі метаболиттік ағындар, мүшелер арасындағы байланыс.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, нақты зертхана. IDEA: зертханалық үстел + жұмыс журналы.
+   PICTURE: толық экранды 3D үстел. COLOUR/TYPE: қою көк, ақ, күлгін акцент; Inter.
+   LAYOUT: сахна + оң жақ панель; телефонда төменгі жылжымалы парақ. */
+:root{--bg:#e6ebf1;--pn:#ffffff;--ink:#14213d;--mu:#5a6579;--ln:#dfe4eb;--soft:#f2f5f9;--acc:#6b2fb3;--ok:#127a52;--warn:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0 400px 0 0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#top{position:fixed;left:0;right:400px;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;z-index:5}
+#top h1{font-size:16px;line-height:1.2;margin:0 auto 0 4px;font-weight:700;color:#14213d;background:rgba(255,255,255,.88);padding:8px 12px;border-radius:12px;pointer-events:auto}
+#top h1 small{display:block;font-weight:500;color:#5a6579;font-size:12px}
+.tb{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(20,33,61,.15);background:rgba(255,255,255,.92);color:#14213d;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#fff}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:#14213d;color:#fff;border-color:#14213d}
+#clock{position:fixed;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600}
+#toast{position:fixed;left:calc((100vw - 400px)/2);top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:40;max-width:min(560px,calc(100vw - 440px));background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{background:#9a3412}#toast.ok{background:#0f5f41}
+#info{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#info h3{margin:0 40px 4px 0;font-size:16px}#info p{margin:0 0 6px;color:var(--mu);font-size:14px}
+#info .st{font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0}
+#info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mu)}
+#info .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);font-weight:600;cursor:pointer}
+.pbtn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-weight:600;color:var(--mu)}
+</style>
+
+<style>
+#panel{position:fixed;right:0;top:0;bottom:0;width:400px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;z-index:8;padding-top:env(safe-area-inset-top)}
+#grab{display:none}
+#now{padding:14px 18px 12px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.kick{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
+#now p{margin:0;font-size:14px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 2px}.bar b{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 10px;font-weight:600;font-size:13.5px;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#body{flex:1;overflow-y:auto;padding:12px 16px 24px;-webkit-overflow-scrolling:touch}
+.exg{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+.ex{border-bottom:1px solid var(--ln);padding:8px 0 10px 34px;position:relative;font-size:14px}
+.ex::before{content:"";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln)}
+.ex.done::before{content:"✓";border-color:var(--ok);background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ex b{display:block}.ex small{color:var(--mu);display:block}
+.ex details{margin-top:4px}.ex summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;min-height:30px;display:flex;align-items:center}
+.ex details p{margin:4px 0 0;font-size:13px}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}
+.rt th,.rt td{border:1px solid var(--ln);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.rt th{background:var(--soft);font-weight:600}.rt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt .e{color:#a0a8b6}
+h4.tt{margin:10px 0 2px;font-size:14px}
+.th h4{margin:14px 0 4px;font-size:15px}.th p,.th li{font-size:14px;margin:0 0 6px}.th ul{padding-left:18px;margin:0}.th .note{color:var(--mu);font-size:13px}
+.eq{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px;margin:4px 0 8px}
+#logl{list-style:none;margin:0;padding:0}#logl li{padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}#logl time{color:var(--mu);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);font-size:14px}
+.concl{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#e8f5ee;border:1px solid #9fd3b8;font-size:13.5px}
+.warnb{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#fff4ec;border:1px solid #f3c6a7;font-size:13px}
+.calc h4{margin:16px 0 6px;font-size:15px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.fg label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mu);font-weight:600;gap:3px}
+.fg input,.fg select,.drow input,.drow select{min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 10px;font-size:16px;background:#fff;width:100%}
+.fg .full{grid-column:1/-1}
+.res{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+.res b{font-variant-numeric:tabular-nums}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.timer .tv{font:700 22px/1 Inter,system-ui;font-variant-numeric:tabular-nums;min-width:74px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.drow .x{min-height:40px;border:1px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer}
+.drow .cust{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--warn);font-weight:600}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+ #stage{inset:0 0 120px 0}
+ #top{right:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+ #top h1{display:none}.tb{width:100%;justify-content:space-between;gap:4px}
+ .btn{min-height:40px;padding:0 8px;font-size:12.5px;flex:1 1 auto}
+ #panel{left:0;width:auto;top:auto;height:150px;border-left:0;border-top:1px solid var(--ln);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transition:height .25s;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.open{height:min(72vh,660px)}
+ #grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ #grab::before{content:"";display:block;margin:8px auto;width:44px;height:5px;border-radius:3px;background:var(--ln)}
+ #now{padding:0 14px 8px;background:none;border:0}
+ #toast{left:50%;max-width:calc(100vw - 24px);top:calc(62px + env(safe-area-inset-top))}
+ #clock{bottom:160px}#info{bottom:160px;max-height:45vh}
+}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal[hidden]{display:none}
+.msheet{background:#fff;color:var(--ink);border-radius:18px;width:min(440px,100%);padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.msheet h3{margin:0 0 4px;font-size:17px}.msheet p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);font-weight:700;font-size:14.5px;cursor:pointer;padding:4px 8px}
+.opts button:hover{border-color:var(--acc)}
+.msheet .cn{margin-top:12px;width:100%}
+#wlc{position:fixed;inset:0;z-index:99999;background:rgba(17,27,43,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#wlc[hidden]{display:none}
+#wlc .wbx{background:#fff;color:#1b2433;border-radius:20px;width:100%;max-width:720px;max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#wlc h2{margin:0 0 10px;font-size:26px;line-height:1.2}
+#wlc p{margin:0 0 12px;color:#2b3445}#wlc ul{margin:0 0 18px;padding-left:22px}#wlc li{margin:0 0 8px}
+#wlc .go{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#1565d8;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#wlc .wbx{padding:18px 18px 16px;font-size:15px}#wlc h2{font-size:21px}}
+</style>
+
+<style>
+#bar{position:fixed;left:16px;right:416px;bottom:16px;z-index:6;display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;align-items:flex-end;flex-wrap:wrap;justify-content:center}
+#bar .q{flex:1 1 100%;background:rgba(20,33,61,.92);color:#fff;border-radius:12px;padding:8px 12px;font-size:14.5px;text-align:center}
+#bar .chip2{flex:0 0 auto;min-height:48px;padding:6px 16px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.97);font-weight:650;font-size:14.5px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14);color:#14213d;line-height:1.15}
+#bar .chip2 small{display:block;font-weight:500;font-size:11.5px;color:#5a6579}
+#bar .chip2.on{background:#14213d;color:#fff}#bar .chip2.on small{color:#cfd8e6}
+#bar .chip2.fed{border-color:#2e9b5f}#bar .chip2.fast{border-color:#e08a2c}
+#pool{position:fixed;left:16px;right:416px;bottom:16px;z-index:7;display:none;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#pool.on{display:flex}
+#pool .mc{min-width:96px;min-height:52px;border-radius:14px;border:2px solid rgba(20,33,61,.18);display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 10px;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 16px rgba(0,0,0,.25);font-weight:700;font-size:14px;color:#14213d;line-height:1.15}
+#pool .mc.used{display:none}
+#pool .hint{background:rgba(20,33,61,.92);color:#fff;border-radius:12px;padding:8px 12px;font-size:13.5px;flex:1 1 100%;text-align:center}
+.ghost{position:fixed;z-index:50;pointer-events:none;min-width:80px;padding:12px 14px;border-radius:14px;font:800 15px/1.1 Inter,system-ui;text-align:center;color:#14213d;background:#fff;opacity:.94;transform:translate(-50%,-50%);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.stat{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}.stat td{border-bottom:1px solid var(--ln);padding:6px 4px}.stat td:first-child{width:58%;color:var(--mu)}.stat td.n{text-align:right;font-weight:700}
+.card{background:var(--soft);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.card h4{margin:0 0 4px}.card p{margin:4px 0;font-size:14px}.card .chg{color:#1e7a4c;font-weight:600}
+.rt{width:100%;border-collapse:collapse;font-size:12.8px;margin:6px 0 14px;table-layout:fixed}.rt td,.rt th{border:1px solid var(--ln);padding:5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.rt th{background:var(--soft)}.rt .e{color:#a0a8b6}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;margin:6px 0}.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){#bar,#pool{left:8px;right:8px;bottom:158px}#pool .mc{min-width:80px;min-height:46px;font-size:13px;padding:3px 8px}#pool{gap:6px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:6px}#pool .hint{display:none}#pool .mc{flex:0 0 auto}#bar .chip2{min-height:44px;padding:5px 11px;font-size:13.5px}}
+</style>
+<div id="stage"></div>
+<header id="top">
+  <h1>Виртуалды зертхана · №15<small>Зат алмасудың интеграцияланған схемалары</small></h1>
+  <div class="tb">
+    <button class="btn" id="camAll">Жалпы</button>
+    <button class="btn" id="camFoc">Жақындату</button>
+    <button class="btn on" id="lblBtn" aria-pressed="true">Атаулар</button>
+    <button class="btn" id="resetBtn">Қайта</button>
+  </div>
+</header>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="load">3D модель жүктелуде…</div>
+<div id="bar" aria-label="Әрекеттер"></div>
+<div id="pool" aria-label="Метаболит карточкалары"></div>
+<aside id="panel">
+  <button id="grab" aria-label="Панельді ашу немесе жабу"></button>
+  <div id="now"><div class="kick" id="progT">Кезең: 1 / 4</div><div class="bar"><b id="progB"></b></div><p id="nowP"></p></div>
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="s" aria-selected="true">Барысы</button>
+    <button role="tab" data-tab="r" aria-selected="false">Нәтижелер</button>
+    <button role="tab" data-tab="j" aria-selected="false">Журнал</button>
+    <button role="tab" data-tab="t" aria-selected="false">Теория</button>
+  </div>
+  <div id="body">
+    <section data-pane="s"><div id="card"></div><h4>Көрсеткіштер</h4><table class="stat" id="stat"></table>
+      <div class="leg"><span><i style="background:#f4a259"></i>көмірсулар</span><span><i style="background:#f2d55c"></i>липидтер</span><span><i style="background:#6aa8f0"></i>нәруыздар</span><span><i style="background:#57c084"></i>ортақ жол</span><span><i style="background:#b48be0"></i>энергия</span></div>
+      <div class="leg"><span><i style="background:#5b8def"></i>ыдырау (катаболизм)</span><span><i style="background:#e0524a"></i>синтез (анаболизм)</span></div></section>
+    <section data-pane="r" hidden><div id="res"></div></section>
+    <section data-pane="j" hidden><ul id="logl"><li class="empty">Жұмыс барысы осында жазылады.</li></ul></section>
+    <section data-pane="t" hidden class="th">
+      <h4>Зат алмасудың интеграциясы</h4>
+      <p>Көмірсулар, липидтер және нәруыздар алмасуы ортақ аралық өнімдер – түйінді метаболиттер арқылы байланысқан: глюкоза-6-фосфат, пируват, ацетил-КоА, оксалоацетат, α-кетоглутарат, глицерол-3-фосфат (ДАФ). Кребс циклі мен тыныс алу тізбегі барлық қоректік заттарға ортақ.</p>
+      <ul><li>Пируваттан ацетил-КоА түзілуі қайтымсыз, сондықтан адам ағзасында май қышқылдарынан глюкоза синтезделмейді; глюконеогенезге лактат, глицерол және глюкогендік аминқышқылдары жұмсалады.</li>
+      <li>Тоқ күйде инсулин басым: гликоген, май қышқылдары, триацилглицеролдар және нәруыздар синтезделеді.</li>
+      <li>Аш күйде глюкагон мен адреналин басым: гликогенолиз, глюконеогенез, липолиз, β-тотығу және кетогенез күшейеді.</li>
+      <li>Бауыр – глюкозаны қанға шығаратын, кетон денелері мен мочевинаны түзетін басты мүше; бұлшықет лактат пен аланинді бауырға жібереді (Кори циклі, глюкоза–аланин циклі); май тіні липолизде май қышқылдары мен глицеролды бөледі; ми глюкозаны, ұзақ аштықта кетон денелерін пайдаланады.</li></ul>
+      <h4>ATP түзілуі</h4>
+      <p>NADH ≈ 2,5 ATP, FADH₂ ≈ 1,5 ATP. Глюкоза толық тотыққанда 30–32 ATP, пальмитин қышқылы – 106 ATP түзіледі.</p>
+      <p class="note">Модель жеңілдетілген: схемада негізгі метаболиттер мен жолдар ғана көрсетілген; ағын анимациясы жолдың салыстырмалы белсенділігін бейнелейді.</p>
+    </section>
+  </div>
+</aside>
+<div id="wlc" role="dialog" aria-modal="true" aria-labelledby="wlcT"><div class="wbx">
+<h2 id="wlcT">Виртуалды зертханаға қош келдіңіз</h2>
+<p>Бұл зертханада көмірсулар, липидтер және нәруыздар алмасуының интеграцияланған схемасын 3D тақтада өзіңіз құрастырасыз, жолдарды атайсыз, оларды реттейтін гормондарды анықтайсыз және тоқ күй мен аш күйдегі метаболиттік ағындарды анимациядан бақылайсыз. Дайын схема аудиторияда өз ойкартаңызды құрастыруға үлгі болады.</p>
+<ul>
+<li><b>1-кезең. Метаболиттер:</b> төмендегі карточканы басып тұрып, тақтадағы сәйкес бос орынға сүйреңіз. Әр бос орынның астында қысқа кеңес бар. Тізімде схемаға жатпайтын карточкалар да бар.</li>
+<li><b>2-кезең. Жолдар:</b> «?» белгісі бар бағытты түртіп, процестің атауын таңдаңыз.</li>
+<li><b>3-кезең. Реттелу:</b> жарықтанған жолды белсендіретін гормонды таңдаңыз.</li>
+<li><b>4-кезең. Тоқ күй / аш күй:</b> режимді ауыстырып, ағындарды бақылаңыз және кестедегі сұрақтарға жауап беріңіз. Мүшелер сүзгісі сол мүшеде жүретін жолдарды көрсетеді.</li>
+<li><b>Камера:</b> бос жерді сүйресеңіз айналады, екі саусақпен немесе дөңгелекпен жақындайды. Метаболитті немесе жолды түртсеңіз, ол туралы мәлімет «Барысы» бөлімінде шығады.</li>
+</ul>
+<button class="go" type="button">Бастау</button>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const FONT='Inter, system-ui, sans-serif';
+try{await Promise.race([Promise.all([document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+
+/* ================= renderer ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);const el=renderer.domElement;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde4ec);scene.fog=new THREE.Fog(0xdde4ec,45,100);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,200);camera.position.set(0,13,15);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7a88,.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,16,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:9,bottom:-9,far:50});
+sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const GLASS=new THREE.MeshPhysicalMaterial({color:0xeef8ff,roughness:.04,metalness:0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,envMapIntensity:1.4});
+const AMBER=new THREE.MeshPhysicalMaterial({color:0x8a4b14,roughness:.1,transparent:true,opacity:.55,depthWrite:false});
+const liq=(c,o=.72)=>new THREE.MeshStandardMaterial({color:c,roughness:.15,transparent:true,opacity:o,depthWrite:false});
+const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+const cyl=(rt,rb,h,m,seg=28,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+function at(m,x,y,z){m.position.set(x,y,z);return m}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function bandTex(lines,bg='#ffffff',fg='#14213d'){return canvasTex(512,180,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let fs=i?30:40;g.font=`${i?500:700} ${fs}px ${FONT}`;while(g.measureText(t).width>w*.92&&fs>16){fs-=2;g.font=`${i?500:700} ${fs}px ${FONT}`}g.fillText(t,w/2,h/2+(i-(lines.length-1)/2)*48)})})}
+function band(r,h,lines,y,bg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true,-Math.PI/2.3,Math.PI/1.15),new THREE.MeshStandardMaterial({map:bandTex(lines,bg),roughness:.8,side:THREE.DoubleSide}));m.position.y=y;return m}
+const colorOf=s=>new THREE.Color(s);
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+
+/* ================= labels ================= */
+const labels=[];let labelsOn=true;
+function makeLabel(text,small){const c=document.createElement('canvas'),g=c.getContext('2d');const fs=small?34:38;g.font=`600 ${fs}px ${FONT}`;const w=Math.ceil(g.measureText(text).width)+30;c.width=w;c.height=58;
+  g.font=`600 ${fs}px ${FONT}`;g.fillStyle='rgba(255,255,255,.93)';rr(g,2,2,w-4,54,14);g.fill();g.fillStyle='#14213d';g.textBaseline='middle';g.fillText(text,15,31);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const k=isTouch?.0062:.005;s.userData.bs=[w*k,58*k];s.scale.set(w*k,58*k,1);s.center.set(.5,0);s.renderOrder=20;s.userData.isLabel=true;return s}
+
+/* ================= registry ================= */
+const items={},pick=[];
+function reg(id,g,o){g.position.set(o.x,o.y||0,o.z);g.userData={...g.userData,id,kind:o.kind||'misc',r:o.r,h:o.h,name:o.name,info:o.info,drag:o.drag!==false,restY:o.restY||0};
+  const hit=o.box?box(...o.box,HIT):new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,o.h,12),HIT);hit.position.y=o.box?o.box[1]/2:o.h/2;hit.userData.hit=true;g.add(hit);
+  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.castShadow=!m.material.transparent;m.receiveShadow=true}});
+  scene.add(g);items[id]=g;pick.push(g);if(o.label)setLabel(g,o.label,o.ly);return g}
+function setLabel(g,text,ly){if(g.userData.label){g.remove(g.userData.label);labels.splice(labels.indexOf(g.userData.label),1)}const s=makeLabel(text,g.userData.kind==='tube');s.position.y=(ly??g.userData.h)+.18;s.visible=labelsOn;g.add(s);g.userData.label=s;labels.push(s)}
+
+
+/* ================= animation core ================= */
+const tweens=[];
+function tween(dur,fn){if(window.__fast){fn(1);return Promise.resolve()}return new Promise(res=>tweens.push({t:0,dur,fn,res}))}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;const wait=s=>tween(s,()=>{});
+scene.background=new THREE.Color(0x0f1828);scene.fog=null;scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;sun.castShadow=false;
+
+/* ================= data ================= */
+const CLS={C:0xf4a259,L:0xf2d55c,P:0x6aa8f0,K:0x57c084,E:0xb48be0};
+const CLSN={C:'көмірсулар алмасуы',L:'липидтер алмасуы',P:'нәруыздар алмасуы',K:'ортақ жол',E:'энергия алмасуы'};
+const NODES=[
+ {id:'gly',x:3.5,y:13.8,t:'Гликоген',c:'C',clue:'глюкозаның қор түрі',info:'Гликоген – глюкозаның тармақталған полимері; бауыр мен бұлшықетте қор ретінде жиналады.'},
+ {id:'glc',x:3.5,y:11.6,t:'Глюкоза',c:'C',clue:'қандағы негізгі моносахарид',info:'Глюкоза – жасушалардың негізгі энергия көзі; ми мен эритроциттер үшін әсіресе маңызды.'},
+ {id:'g6p',x:3.5,y:9.4,t:'Глюкоза-6-фосфат',c:'C',clue:'глюкоза фосфорланғанда түзіледі',info:'Глюкоза-6-фосфат – гликолиз, гликоген алмасуы және пентозофосфат жолы түйісетін түйінді метаболит.'},
+ {id:'ppp',x:9.6,y:11.8,t:'Пентозофосфат жолы (NADPH)',c:'C',anchor:1,info:'Пентозофосфат жолы синтез реакцияларына NADPH және нуклеотидтерге рибоза-5-фосфат түзеді.'},
+ {id:'tri',x:3.5,y:7.2,t:'Триозофосфаттар (ДАФ, ГАФ)',c:'C',clue:'гликолиздің C₃-фосфаттары',info:'Дигидроксиацетонфосфат (ДАФ) пен глицеральдегид-3-фосфат; ДАФ глицерол-3-фосфат арқылы липидтер алмасуымен байланысады.'},
+ {id:'pyr',x:3.5,y:5.0,t:'Пируват',c:'C',clue:'гликолиздің соңғы өнімі',info:'Пируват – гликолиздің соңғы өнімі; ацетил-КоА-ға, лактатқа, аланинге немесе оксалоацетатқа айналады.'},
+ {id:'lac',x:3.5,y:2.4,t:'Лактат',c:'C',clue:'оттек жетіспегенде түзіледі',info:'Лактат жұмыс істеген бұлшықетте түзіліп, бауырда қайтадан глюкозаға айналады (Кори циклі).'},
+ {id:'tag',x:19.0,y:13.8,t:'Триацилглицеролдар',c:'L',clue:'май тініндегі қор майы',info:'Триацилглицеролдар – энергияның негізгі қоры; май тінінде жиналады.'},
+ {id:'fa',x:17.4,y:11.0,t:'Май қышқылдары',c:'L',clue:'β-тотығудың субстраты',info:'Май қышқылдары β-тотығуда ацетил-КоА-ға ыдырайды; тоқ күйде ацетил-КоА-дан синтезделеді.'},
+ {id:'glyc',x:10.2,y:8.6,t:'Глицерол',c:'L',clue:'липолизде май қышқылдарымен бірге бөлінеді',info:'Глицерол бауырда глицерол-3-фосфатқа, содан кейін ДАФ-қа айналып, глюконеогенезге қосылады.'},
+ {id:'ket',x:15.2,y:8.0,t:'Кетон денелері',c:'L',clue:'аштықта бауырда түзіледі',info:'Ацетоацетат пен β-гидроксибутират аштықта бауырда түзіліп, бұлшықет пен мида энергия көзі болады.'},
+ {id:'chol',x:20.6,y:8.6,t:'Холестерин',c:'L',clue:'стероидтардың бастамасы',info:'Холестерин ацетил-КоА-дан синтезделеді; мембраналардың, өт қышқылдарының және стероидтық гормондардың бастамасы.'},
+ {id:'acoa',x:10.5,y:5.0,t:'Ацетил-КоА',c:'K',clue:'C₂-фрагмент, ыдыраудың басты түйіні',info:'Ацетил-КоА – көмірсулар, липидтер және аминқышқылдары ыдырауының ортақ өнімі.'},
+ {id:'tca',x:10.5,y:2.0,t:'Кребс циклі',c:'K',anchor:1,info:'Кребс циклінде ацетил-КоА CO₂-ге дейін тотығады; NADH, FADH₂ және GTP түзіледі.'},
+ {id:'etc',x:16.4,y:1.6,t:'Тыныс алу тізбегі → ATP',c:'E',anchor:1,info:'Тыныс алу тізбегінде NADH мен FADH₂ тотығып, тотығып фосфорлану арқылы ATP түзіледі.'},
+ {id:'aa',x:16.9,y:5.2,t:'Аминқышқылдары',c:'P',clue:'нәруыз мономерлері',info:'Аминқышқылдарының көміртек қаңқасы пируватқа, ацетил-КоА-ға немесе Кребс циклінің аралық өнімдеріне айналады.'},
+ {id:'prot',x:21.6,y:5.2,t:'Нәруыздар',c:'P',clue:'ұлпалардың құрылымдық полимері',info:'Нәруыздар аштықта ыдырап, аминқышқылдары глюконеогенезге жұмсалады.'},
+ {id:'urea',x:21.6,y:1.8,t:'Мочевина',c:'P',clue:'азот шығарылатын түрі',info:'Аминқышқылдарының азоты бауырда мочевина цикліне түсіп, мочевина ретінде шығарылады.'}];
+const DIST=[{t:'Сахароза',why:'Сахароза – дисахарид; ол ішекте глюкоза мен фруктозаға гидролизденеді. Схемада жасушадағы метаболиттер көрсетілген.'},{t:'Крахмал',why:'Крахмал – өсімдік полисахариді; адам ағзасында ол ішекте глюкозаға дейін ыдырайды. Жануарлардағы қор полисахариді – гликоген.'},{t:'Этанол',why:'Этанол адам ағзасындағы негізгі зат алмасу жолдарының метаболиті емес.'}];
+const ORG={liver:'Бауыр',muscle:'Бұлшықет',adipose:'Май тіні',brain:'Ми'};
+const E_=(id,a,b,n,enz,h,c,fed,fast,org,o={})=>({id,a,b,n,enz,h,c,fed,fast,org,...o});
+const EDGES=[
+ E_('e1','glc','g6p','Глюкозаның фосфорлануы','гексокиназа, глюкокиназа','инсулин','cat',1,.3,['all'],{off:.28}),
+ E_('e4','g6p','glc','Глюкозаның қанға шығарылуы','глюкоза-6-фосфатаза','глюкагон','n',0,1,['liver'],{off:.28}),
+ E_('e2','g6p','gly','Гликоген синтезі','гликогенсинтаза','инсулин','ana',1,0,['liver','muscle'],{off:.28,via:'glc'}),
+ E_('e3','gly','g6p','Гликогенолиз','гликогенфосфорилаза','глюкагон, адреналин','cat',0,1,['liver','muscle'],{off:.28,via:'glc'}),
+ E_('e5','g6p','ppp','Пентозофосфат жолы','глюкоза-6-фосфатдегидрогеназа','инсулин','cat',.8,.2,['liver','adipose']),
+ E_('e6','g6p','tri','Гликолиз (дайындық сатысы)','фосфофруктокиназа-1','инсулин','cat',1,.2,['all'],{off:.28}),
+ E_('e7','tri','g6p','Глюконеогенез (соңғы сатылары)','фруктоза-1,6-бисфосфатаза','глюкагон, кортизол','ana',0,1,['liver'],{off:.28}),
+ E_('e8','tri','pyr','Гликолиз (энергия бөлу сатысы)','пируваткиназа','инсулин','cat',1,.3,['all'],{off:.28}),
+ E_('e9','pyr','tri','Глюконеогенез','пируваткарбоксилаза, ФЕП-карбоксикиназа','глюкагон, кортизол','ana',0,1,['liver'],{off:.28}),
+ E_('e10','pyr','lac','Анаэробты гликолиз','лактатдегидрогеназа','—','cat',.3,.6,['muscle'],{off:.28}),
+ E_('e11','lac','pyr','Лактаттың тотығуы (Кори циклі)','лактатдегидрогеназа','глюкагон','n',.1,.8,['liver'],{off:.28}),
+ E_('e12','pyr','acoa','Пируваттың тотығып декарбоксилденуі','пируватдегидрогеназа кешені','инсулин','cat',1,.2,['all']),
+ E_('e13','acoa','tca','Ацетил-КоА-ның Кребс цикліне түсуі','цитратсинтаза','—','cat',1,1,['all']),
+ E_('e14','tca','etc','NADH мен FADH₂ тотығуы, ATP синтезі','тыныс алу тізбегі, ATP-синтаза','—','cat',1,1,['all']),
+ E_('e15','tag','fa','Липолиз','гормонсезімтал липаза','глюкагон, адреналин','cat',0,1,['adipose'],{off:.28}),
+ E_('e16','fa','tag','Триацилглицеролдар синтезі','ацилтрансферазалар','инсулин','ana',1,0,['liver','adipose'],{off:.28}),
+ E_('e17','tag','glyc','Липолиз (глицеролдың бөлінуі)','гормонсезімтал липаза','глюкагон, адреналин','cat',0,1,['adipose'],{bow:.6}),
+ E_('e18','glyc','tri','Глицеролдың глюконеогенезге қосылуы','глицеролкиназа','глюкагон','ana',0,1,['liver']),
+ E_('e19','fa','acoa','β-тотығу','ацил-КоА-дегидрогеназа','глюкагон','cat',.2,1,['liver','muscle'],{off:.3}),
+ E_('e20','acoa','fa','Май қышқылдарының синтезі','ацетил-КоА-карбоксилаза, май қышқылдарының синтазасы','инсулин','ana',1,0,['liver','adipose'],{off:.3}),
+ E_('e21','acoa','ket','Кетогенез','ГМГ-КоА-синтаза','глюкагон','ana',0,1,['liver'],{off:.28}),
+ E_('e23','ket','acoa','Кетон денелерінің тотығуы','сукцинил-КоА:ацетоацетат-КоА-трансфераза','—','cat',0,.8,['brain','muscle'],{off:.28}),
+ E_('e22','acoa','chol','Холестерин синтезі','ГМГ-КоА-редуктаза','инсулин','ana',1,.1,['liver'],{bow:1.1}),
+ E_('e24','prot','aa','Протеолиз','протеазалар','кортизол, глюкагон','cat',.2,.8,['muscle'],{off:.28}),
+ E_('e25','aa','prot','Нәруыз синтезі','рибосома, аминоацил-тРНҚ-синтетазалар','инсулин','ana',1,.1,['all'],{off:.28}),
+ E_('e26','aa','pyr','Трансаминдеу (аланин → пируват)','аланинаминотрансфераза (АлАТ)','глюкагон, кортизол','cat',.3,1,['liver','muscle'],{bow:1.6}),
+ E_('e27','aa','tca','Трансаминдеу және тотығып дезаминдеу','аспартатаминотрансфераза, глутаматдегидрогеназа','—','cat',.3,.8,['liver']),
+ E_('e28','aa','urea','Мочевина циклі','карбамоилфосфатсинтетаза I, аргиназа','глюкагон','n',.5,.8,['liver'])];
+const EB=Object.fromEntries(EDGES.map(e=>[e.id,e]));const NB=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const KEY=['e1','e2','e3','e8','e9','e12','e15','e19','e20','e21','e26','e28'];
+const HQ=[['e2',0],['e3',1],['e9',1],['e15',1],['e20',0],['e21',1],['e25',0]];
+const HOPT=['Инсулин','Глюкагон (адреналин, кортизол)','Альдостерон'];
+const ROWS=[['Басым гормон','Инсулин','Глюкагон, адреналин','Тироксин'],['Гликоген алмасуы','Гликоген синтезі','Гликогенолиз','Гликоген өзгермейді'],
+ ['Глюконеогенез','Тежелген','Бауырда белсенді','Бұлшықетте белсенді'],['Май қышқылдарының алмасуы','Синтез (бауыр, май тіні)','Липолиз және β-тотығу','Май қышқылдары түзілмейді де, ыдырамайды да'],
+ ['Кетон денелері','Түзілмейді','Бауырда түзіледі','Бұлшықетте түзіледі'],['Нәруыздар','Синтез басым','Ыдырау басым (аминқышқылдары глюконеогенезге)','Нәруыздар мочевинаға тікелей айналады'],
+ ['Мидың энергия көзі','Глюкоза','Глюкоза; ұзақ аштықта кетон денелері','Май қышқылдары']];
+
+/* ================= state, log, toast ================= */
+const S={st:1,placed:{},named:{},horm:{},tab:{fed:{},fast:{}},mode:null,organ:'all',err:0,hi:0,busy:false,sel:null,t0:performance.now(),org:{},done:false};
+const toastEl=$('#toast');let toastTO;
+function toast(msg,kind=''){toastEl.textContent=msg;toastEl.className='show '+kind;clearTimeout(toastTO);toastTO=setTimeout(()=>toastEl.className=kind,kind==='warn'?4600:3800)}
+const logEl=$('#logl');const tm=()=>{const s=Math.floor((performance.now()-S.t0)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function log(msg){logEl.querySelector('.empty')?.remove();const li=document.createElement('li');const t=document.createElement('time');t.textContent=tm();li.append(t,document.createTextNode(' '+msg));logEl.prepend(li)}
+function bad(msg){S.err++;toast(msg,'warn');log('Қате: '+msg);stats()}
+function card(h,p,ok){const c=$('#card');const old=[...c.querySelectorAll('.card')].slice(0,2);old.forEach(x=>x.style.opacity='.6');c.innerHTML=`<div class="card"><h4>${h}</h4><p>${p}</p>${ok?`<p class="chg">${ok}</p>`:''}</div>`;old.forEach(x=>c.append(x))}
+
+/* ================= layout ================= */
+const MOB=matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)');
+let PORT=false;const TW=2.35,TH=.86,TD=.28;
+const PP={gly:[-3.4,8.4],glc:[-3.4,6.9],g6p:[-3.4,5.4],tri:[-3.4,3.9],pyr:[-3.4,2.4],lac:[-3.4,.9],ppp:[0,6.9],glyc:[0,3.9],acoa:[0,.9],tca:[0,-1.6],etc:[0,-3.6],tag:[3.4,8.4],fa:[3.4,6.2],chol:[3.4,4.5],ket:[3.4,2.8],prot:[3.4,1.1],aa:[3.4,-.6],urea:[3.4,-2.4]};
+function npos(n){if(PORT){const q=PP[n.id];return V(q[0],q[1],0)}const X=(n.x-11.8)*.8,Y=(n.y-7.6)*.8;return V(X,Y,0)}
+const root=new THREE.Group();scene.add(root);
+const board=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:0x17263d,roughness:.9}));board.position.z=-.35;root.add(board);
+const grid=new THREE.GridHelper(1,24,0x2a3c58,0x22334c);grid.rotation.x=Math.PI/2;grid.position.z=-.34;root.add(grid);
+const regL={C:makeLabel('Көмірсулар'),L:makeLabel('Липидтер'),P:makeLabel('Нәруыздар')};Object.values(regL).forEach(s=>{s.center.set(.5,.5);scene.add(s);labels.push(s)});
+function wrapText(g,t,maxW){const w=t.split(' ');const L=[];let cur='';for(const x of w){const tt=cur?cur+' '+x:x;if(g.measureText(tt).width>maxW&&cur){L.push(cur);cur=x}else cur=tt}L.push(cur);return L}
+function tileTex(t,col){return canvasTex(512,188,(g,w,h)=>{const c='#'+col.toString(16).padStart(6,'0');g.fillStyle=c;rr(g,4,4,w-8,h-8,34);g.fill();g.fillStyle='rgba(255,255,255,.28)';rr(g,4,4,w-8,(h-8)/2,34);g.fill();
+  g.fillStyle='#14213d';let fs=56;g.font=`800 ${fs}px ${FONT}`;let L=wrapText(g,t,w-50);while((L.length>2||L.some(l=>g.measureText(l).width>w-40))&&fs>30){fs-=4;g.font=`800 ${fs}px ${FONT}`;L=wrapText(g,t,w-50)}
+  g.textAlign='center';g.textBaseline='middle';L.forEach((l,i)=>g.fillText(l,w/2,h/2+(i-(L.length-1)/2)*fs*1.08))})}
+const gTile=new THREE.BoxGeometry(TW,TH,TD),gFace=new THREE.PlaneGeometry(TW,TH);
+for(const n of NODES){const g=new THREE.Group();root.add(g);n.g=g;
+  const slot=new THREE.Mesh(gTile,new THREE.MeshStandardMaterial({color:CLS[n.c],transparent:true,opacity:.16,roughness:.6,depthWrite:false}));slot.userData.node=n;g.add(slot);
+  const edgeL=new THREE.LineSegments(new THREE.EdgesGeometry(gTile),new THREE.LineBasicMaterial({color:CLS[n.c],transparent:true,opacity:.8}));g.add(edgeL);
+  const q=new THREE.Mesh(gFace,new THREE.MeshBasicMaterial({map:canvasTex(512,188,(c,w,h)=>{c.fillStyle='rgba(255,255,255,.9)';c.font=`800 92px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',w/2,h/2+4)}),transparent:true,depthWrite:false}));q.position.z=TD/2+.01;g.add(q);
+  const tile=new THREE.Group();const body=new THREE.Mesh(gTile,new THREE.MeshStandardMaterial({color:CLS[n.c],roughness:.45,metalness:.05,emissive:CLS[n.c],emissiveIntensity:0}));body.userData.node=n;
+  const face=new THREE.Mesh(gFace,new THREE.MeshBasicMaterial({map:tileTex(n.t,CLS[n.c])}));face.position.z=TD/2+.005;face.userData.node=n;tile.add(body,face);g.add(tile);
+  n.slot=slot;n.edgeL=edgeL;n.q=q;n.tile=tile;n.body=body;
+  if(n.clue){const cl=makeLabel(n.clue,true);cl.center.set(.5,1);cl.position.set(0,-TH/2-.08,.2);g.add(cl);labels.push(cl);n.clueL=cl}
+  const filled=!!n.anchor;tile.visible=filled;slot.visible=q.visible=edgeL.visible=!filled;if(filled)S.placed[n.id]=1}
+
+/* ================= edges ================= */
+const EC={cat:0x5b8def,ana:0xe0524a,n:0xa6b0c0,unk:0x7d8aa0};
+const gPart=new THREE.SphereGeometry(.085,10,8);
+function clipPt(c,toward){const d=toward.clone().sub(c);const k=Math.min((TW/2+.1)/Math.max(1e-6,Math.abs(d.x)),(TH/2+.12)/Math.max(1e-6,Math.abs(d.y)));return c.clone().add(d.multiplyScalar(Math.min(k,.48)))}
+for(const e of EDGES){e.mat=new THREE.MeshStandardMaterial({color:EC.unk,transparent:true,opacity:.35,roughness:.5,emissive:EC.unk,emissiveIntensity:0,depthWrite:false});
+  e.tube=new THREE.Mesh(new THREE.BufferGeometry(),e.mat);e.cone=new THREE.Mesh(new THREE.ConeGeometry(.15,.36,14),e.mat);root.add(e.tube,e.cone);
+  e.hit=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),HIT);e.hit.userData.edge=e;root.add(e.hit);
+  e.parts=[...Array(5)].map(()=>{const m=new THREE.Mesh(gPart,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95}));m.visible=false;root.add(m);return m});
+  if(KEY.includes(e.id)){e.qm=makeLabel('?');e.qm.center.set(.5,.5);e.qm.visible=false;scene.add(e.qm);labels.push(e.qm);e.qm.userData.want=false}
+  e.nl=makeLabel(e.n,true);e.nl.center.set(.5,.5);e.nl.visible=false;e.nl.userData.want=false;scene.add(e.nl);labels.push(e.nl)}
+function buildEdge(e){const A=npos(NB[e.a]),B=npos(NB[e.b]);const d=B.clone().sub(A);const perp=V(-d.y,d.x,0).normalize();
+  const off=(e.off||0),mid=A.clone().add(B).multiplyScalar(.5).add(perp.clone().multiplyScalar(off*2)).add(V(0,0,(e.bow||0)+.25));
+  const sA=clipPt(A,mid).add(perp.clone().multiplyScalar(off*.9)),sB=clipPt(B,mid).add(perp.clone().multiplyScalar(off*.9));sA.z=sB.z=.12;
+  e.curve=new THREE.QuadraticBezierCurve3(sA,mid,sB);e.tube.geometry.dispose();e.tube.geometry=new THREE.TubeGeometry(e.curve,28,.045,8,false);
+  const tg=e.curve.getTangent(1);e.cone.position.copy(e.curve.getPoint(1)).add(tg.clone().multiplyScalar(-.1));e.cone.quaternion.setFromUnitVectors(V(0,1,0),tg);
+  const m=e.curve.getPoint(.5);e.hit.position.copy(m);if(e.qm)e.qm.position.copy(m).add(V(0,0,.3));e.nl.position.copy(e.curve.getPoint(.5)).add(V(0,.32,.35))}
+function layout(){PORT=MOB.matches&&camera.aspect<1;let mn=V(1e9,1e9,0),mx=V(-1e9,-1e9,0);
+  for(const n of NODES){const p=npos(n);n.g.position.copy(p);mn.min(p);mx.max(p)}
+  for(const e of EDGES)buildEdge(e);for(const n of NODES)if(n.clueL)show(n.clueL,!PORT&&!S.placed[n.id]);const w=mx.x-mn.x+TW+2.4,h=mx.y-mn.y+TH+2.6,c=mn.clone().add(mx).multiplyScalar(.5);
+  board.scale.set(w,h,1);board.position.set(c.x,c.y,-.35);grid.scale.set(Math.max(w,h),1,Math.max(w,h));grid.position.set(c.x,c.y,-.34);S.bounds={c,w,h};
+  const reg=k=>{const L=NODES.filter(n=>n.c===k);const p=L.reduce((a,n)=>a.add(n.g.position),V()).multiplyScalar(1/L.length);return p};
+  regL.C.position.copy(PORT?V(-3.4,9.5,.3):reg('C').add(V(-2.15,0,.3)));regL.L.position.copy(PORT?V(3.4,9.5,.3):reg('L').add(V(0,1.5,.3)));regL.P.position.copy(PORT?V(3.4,-3.5,.3):reg('P').add(V(0,-1.6,.3)))}
+function act(e){if(!S.mode)return 1;return S.mode==='fed'?e.fed:e.fast}
+function orgOK(e){return S.organ==='all'||e.org.includes('all')||e.org.includes(S.organ)}
+function paintEdges(){for(const e of EDGES){const known=S.st>=2;const col=known?EC[e.c]:EC.unk;e.mat.color.setHex(col);e.mat.emissive.setHex(col);
+  let op=known?.85:.32;if(S.mode){op=.18+.82*act(e)}if(!orgOK(e))op=.08;e.mat.opacity=op;e.parts.forEach(p=>p.material.color.setHex(col))}}
+
+/* ================= camera ================= */
+async function camTo(g,dur=.8){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,g.p,k);controls.target.lerpVectors(t0,g.t,k)})}
+function frame(cx,cy,w,h){const tn=Math.tan(THREE.MathUtils.degToRad(21)),a=camera.aspect;const d=Math.max(w/2/(tn*a),h/2/tn)+1.5;const t=V(cx,cy,0);return {t,p:t.clone().add(V(0,-d*.22,d))}}
+const frameAll=()=>{const B=S.bounds;const m=PORT?3.0:2.6;return frame(B.c.x,B.c.y-m*.5,B.w,B.h+m)};
+function focusGoal(){if(S.st===1){const n=NODES.find(n=>!S.placed[n.id]);if(n&&camera.aspect<.9)return frame(n.g.position.x,n.g.position.y,9,8)}
+  if(S.st===2){const e=EDGES.find(e=>KEY.includes(e.id)&&!S.named[e.id]);if(e)return frame(e.hit.position.x,e.hit.position.y,8.5,7)}
+  if(S.st===3){const e=EB[HQ[S.hi]?.[0]];if(e)return frame(e.hit.position.x,e.hit.position.y,8.5,7)}return frameAll()}
+$('#camAll').onclick=()=>camTo(frameAll());$('#camFoc').onclick=()=>camTo(focusGoal());
+$('#lblBtn').onclick=()=>{labelsOn=!labelsOn;$('#lblBtn').classList.toggle('on',labelsOn);$('#lblBtn').setAttribute('aria-pressed',labelsOn);labels.forEach(s=>s.visible=labelsOn&&s.userData.want!==false)};
+$('#resetBtn').onclick=()=>location.reload();
+const show=(s,v)=>{s.userData.want=v;s.visible=v&&labelsOn};
+let curNl=null;function showName(e){if(curNl&&curNl!==e.nl)show(curNl,false);curNl=e.nl;show(e.nl,true)}
+function scr(p){const v=p.clone().project(camera),r=el.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}
+const wpos=o=>{const v=V();o.getWorldPosition(v);return v};
+
+/* ================= bar & progress ================= */
+const bar=$('#bar'),pool=$('#pool');
+function setBar(html){bar.innerHTML=html;bar.style.display=html?'flex':'none'}
+function q(text,opts,cb,extra=''){setBar(extra+`<div class="q">${text}</div>`+opts.map((o,i)=>`<button class="chip2" data-i="${i}">${o}</button>`).join(''));bar.querySelectorAll('.chip2[data-i]').forEach(b=>b.onclick=()=>cb(+b.dataset.i))}
+const NOW=['','Метаболит карточкаларын тақтадағы сәйкес бос орындарға сүйреп орналастырыңыз. Әр орынның астындағы кеңесті оқыңыз.','«?» белгісі бар бағыттарды түртіп, әр жолдың процесін атаңыз.','Жарықтанған жолды белсендіретін гормонды таңдаңыз.','«Тоқ күй» және «Аш күй» режимдерін ауыстырып, ағындарды бақылаңыз және сұрақтарға жауап беріңіз.','Схема толық құрастырылды. Режимдер мен мүшелер сүзгісін еркін зерттеуге болады; схеманың скриншотын есепке қосыңыз.'];
+function stats(){const pl=NODES.filter(n=>!n.anchor&&S.placed[n.id]).length,tot=NODES.filter(n=>!n.anchor).length;const ta=Object.keys(S.tab.fed).length+Object.keys(S.tab.fast).length;
+  const rows=[['Кезең',S.done?'аяқталды':`${Math.min(4,S.st)} / 4`],['Орналастырылған метаболиттер',`${pl} / ${tot}`],['Аталған жолдар',`${KEY.filter(k=>S.named[k]).length} / ${KEY.length}`],['Анықталған гормондар',`${Object.keys(S.horm).length} / ${HQ.length}`],['Кесте жолдары',`${ta} / ${ROWS.length*2}`],['Қате әрекеттер',S.err],['Режим',S.mode?(S.mode==='fed'?'тоқ күй':'аш күй'):'—'],['Мүше',S.organ==='all'?'барлық мүшелер':ORG[S.organ]]];
+  $('#stat').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+  const p=S.done?1:((pl/tot)+KEY.filter(k=>S.named[k]).length/KEY.length+Object.keys(S.horm).length/HQ.length+ta/(ROWS.length*2))/4;
+  $('#progT').textContent=S.done?'Барлық кезең аяқталды':`Кезең: ${Math.min(4,S.st)} / 4`;$('#progB').style.width=Math.round(p*100)+'%';$('#nowP').textContent=NOW[S.done?5:S.st]}
+function renderRes(){const pl=NODES.filter(n=>!n.anchor&&S.placed[n.id]).length,tot=NODES.filter(n=>!n.anchor).length;
+  let h=`<h4 class="tt">1. Интеграцияланған схема</h4><table class="rt"><tr><th>Көрсеткіш</th><th>Нәтиже</th></tr><tr><td>Орналастырылған метаболиттер</td><td>${pl} / ${tot}</td></tr><tr><td>Қате әрекеттер</td><td>${S.err}</td></tr></table>`;
+  h+='<h4 class="tt">2. Негізгі жолдар, ферменттер және реттелуі</h4><table class="rt"><tr><th>Бағыт</th><th>Процесс</th><th>Негізгі фермент</th><th>Белсендіретін гормон</th></tr>'+
+   KEY.concat(['e25']).filter((v,i,a)=>a.indexOf(v)===i).map(id=>{const e=EB[id];const hk=HQ.find(x=>x[0]===id);const nm=S.named[id]||(!KEY.includes(id)&&S.st>2);return `<tr><td>${NB[e.a].t} → ${NB[e.b].t}</td>${nm?`<td>${e.n}</td><td>${e.enz}</td>`:'<td class="e">—</td><td class="e">—</td>'}<td>${hk?(S.horm[id]?e.h:'<span class="e">—</span>'):(nm?e.h:'<span class="e">—</span>')}</td></tr>`}).join('')+'</table>';
+  h+='<h4 class="tt">3-кесте. Тоқ күй мен аш күйдегі зат алмасу</h4><table class="rt"><tr><th>Белгі</th><th>Тоқ күй</th><th>Аш күй (12–24 сағ)</th></tr>'+ROWS.map((r,i)=>`<tr><td>${r[0]}</td><td>${S.tab.fed[i]?r[1]:'<span class="e">—</span>'}</td><td>${S.tab.fast[i]?r[2]:'<span class="e">—</span>'}</td></tr>`).join('')+'</table>';
+  if(Object.keys(S.org).length)h+=`<p class="note" style="font-size:12.5px;color:#5a6579">Қаралған мүшелер: ${Object.keys(S.org).map(k=>ORG[k]).join(', ')}.</p>`;
+  $('#res').innerHTML=h}
+
+/* ================= stage 1: metabolites ================= */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function dragGhost(src,label,style,onDrop,onTap){src.addEventListener('pointerdown',e=>{e.preventDefault();if(S.busy)return;const gh=document.createElement('div');gh.className='ghost';gh.textContent=label;if(style)gh.style.cssText+=style;gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';
+  const sx=e.clientX,sy=e.clientY;let moved=false;try{src.setPointerCapture(e.pointerId)}catch(_){}
+  const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)>6){moved=true;document.body.append(gh)}gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px'};
+  const up=ev=>{src.removeEventListener('pointermove',mv);src.removeEventListener('pointerup',up);src.removeEventListener('pointercancel',up);gh.remove();if(!moved){onTap&&onTap();return}onDrop(ev.clientX,ev.clientY)};
+  src.addEventListener('pointermove',mv);src.addEventListener('pointerup',up);src.addEventListener('pointercancel',up)})}
+function stage1(){const cards=shuffle(NODES.filter(n=>!n.anchor).map(n=>({id:n.id,t:n.t,c:n.c})).concat(DIST.map((d,i)=>({id:'d'+i,t:d.t,c:'X'}))));
+  pool.innerHTML='<div class="hint">Карточканы басып тұрып, тақтадағы сәйкес бос орынға сүйреңіз (немесе карточканы түртіп, содан кейін бос орынды түртіңіз).</div>'+cards.map(c=>`<div class="mc" tabindex="0" data-id="${c.id}" style="background:${c.c==='X'?'#e9edf3':'#'+CLS[c.c].toString(16).padStart(6,'0')}">${c.t}</div>`).join('');
+  pool.classList.add('on');setBar('');
+  pool.querySelectorAll('.mc').forEach(d=>dragGhost(d,d.textContent,`background:${d.style.background}`,(x,y)=>{const n=nearestSlot(x,y);if(!n){toast('Карточканы тақтадағы бос орынға апарыңыз.','warn');return}tryPlace(d.dataset.id,n)},()=>{pool.querySelectorAll('.mc').forEach(x=>x.style.outline='');S.sel=d.dataset.id;d.style.outline='3px solid #14213d';toast(`«${d.textContent}» таңдалды. Енді тақтадағы бос орынды түртіңіз.`)}))}
+function nearestSlot(x,y){let best=null,bd=1e9;for(const n of NODES){if(S.placed[n.id])continue;const [sx,sy]=scr(wpos(n.g));const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=n}}const lim=Math.max(70,Math.min(150,innerWidth*.12));return bd<lim?best:null}
+async function tryPlace(cid,n){if(S.busy||S.placed[n.id])return;S.sel=null;pool.querySelectorAll('.mc').forEach(x=>x.style.outline='');
+  if(cid[0]==='d'){const D=DIST[+cid.slice(1)];bad(`«${D.t}» схемаға жатпайды. ${D.why}`);card(D.t,D.why);return}
+  if(cid!==n.id){const c=NB[cid];bad(`Бұл орынға «${c.t}» сәйкес келмейді. Кеңес: ${n.clue}.`);return}
+  S.busy=true;S.placed[n.id]=1;pool.querySelector(`.mc[data-id="${cid}"]`)?.classList.add('used');n.slot.visible=n.q.visible=n.edgeL.visible=false;if(n.clueL)show(n.clueL,false);
+  n.tile.visible=true;n.tile.scale.setScalar(.2);n.body.material.emissiveIntensity=.6;await tween(.35,k=>n.tile.scale.setScalar(.2+.8*k));await tween(.5,k=>n.body.material.emissiveIntensity=.6*(1-k));
+  log(`«${n.t}» орнына қойылды.`);card(n.t,n.info,CLSN[n.c]);S.busy=false;stats();renderRes();
+  if(NODES.every(m=>S.placed[m.id]))finish1();else toast(`«${n.t}» дұрыс орналасты.`,'ok')}
+async function finish1(){pool.classList.remove('on');log('1-кезең аяқталды: барлық метаболит орналастырылды.');toast('Барлық метаболит орналасты. Енді жолдар көмірсулар, липидтер және нәруыздар алмасуын қалай байланыстыратынын анықтаңыз.','ok');
+  S.st=2;paintEdges();await camTo(frameAll());stage2()}
+
+/* ================= stage 2: name pathways ================= */
+function stage2(){for(const id of KEY){const e=EB[id];if(!S.named[id])show(e.qm,true)}nextName()}
+function nextName(){const e=EDGES.find(e=>KEY.includes(e.id)&&!S.named[e.id]);if(!e){finish2();return}
+  const left=KEY.filter(k=>!S.named[k]).length;setBar(`<div class="q">«?» белгісі бар бағытты түртіп, процестің атауын таңдаңыз. Қалды: ${left}</div><button class="chip2" id="nxQ">Келесі «?»<small>бағытты көрсету</small></button>`);$('#nxQ').onclick=()=>askName(e,true);stats()}
+async function askName(e,cam){if(cam)await camTo(frame(e.hit.position.x,e.hit.position.y,9,7.5),.6);pulse(e);
+  const others=shuffle(KEY.filter(k=>k!==e.id&&EB[k].n!==e.n).map(k=>EB[k].n)).slice(0,3);const opts=shuffle([e.n,...others]);
+  q(`${NB[e.a].t} → ${NB[e.b].t}: бұл қандай процесс?`,opts,i=>{if(opts[i]===e.n){S.named[e.id]=1;show(e.qm,false);showName(e);log(`${NB[e.a].t} → ${NB[e.b].t}: ${e.n} (${e.enz}).`);card(e.n,`${NB[e.a].t} → ${NB[e.b].t}. Негізгі фермент: ${e.enz}.`,e.c==='ana'?'синтез (анаболизм)':e.c==='cat'?'ыдырау (катаболизм)':'');toast('Дұрыс: '+e.n,'ok');flow(e);renderRes();nextName()}
+    else{const w=KEY.map(k=>EB[k]).find(x=>x.n===opts[i]);bad(`Бұл «${opts[i]}» емес${w?` (ол ${NB[w.a].t} → ${NB[w.b].t} бағыты)`:''}. Кеңес: негізгі фермент – ${e.enz}.`)}})}
+async function finish2(){log('2-кезең аяқталды: негізгі жолдар аталды.');toast('Барлық негізгі жол аталды. Енді олардың реттелуін анықтаңыз.','ok');S.st=3;S.hi=0;for(const e of EDGES)if(!KEY.includes(e.id))S.named[e.id+'_']=1;stats();renderRes();stage3()}
+function pulse(e){S.pulseE=e;S.pulseT=performance.now()}
+async function flow(e,dur=1.2){e.flowT=performance.now()}
+
+/* ================= stage 3: hormones ================= */
+async function stage3(){const it=HQ[S.hi];if(!it){finish3();return}const e=EB[it[0]];showName(e);await camTo(frame(e.hit.position.x,e.hit.position.y,9,7.5),.6);pulse(e);
+  q(`«${e.n}» (${NB[e.a].t} → ${NB[e.b].t}) жолын қай гормон белсендіреді?`,HOPT,i=>{if(i===it[1]){S.horm[e.id]=1;log(`${e.n}: ${e.h}.`);card(e.n,`Белсендіретін гормон: ${e.h}.`,i===0?'тоқ күйде күшейеді':'аш күйде және стресс кезінде күшейеді');toast('Дұрыс: '+e.h,'ok');S.hi++;renderRes();stats();stage3()}
+    else bad(i===2?'Альдостерон су-тұз алмасуын реттейді, бұл жолға әсер етпейді.':(it[1]===0?'Бұл синтез жолы: ол тоқ күйде, инсулин әсерінен күшейеді.':'Бұл жол аш күйде немесе стресс кезінде күшейеді.'))})}
+async function finish3(){S.pulseE=null;log('3-кезең аяқталды: реттеуші гормондар анықталды.');toast('Реттелу анықталды. Енді тоқ күй мен аш күйдегі ағындарды салыстырыңыз.','ok');S.st=4;await camTo(frameAll());stage4()}
+
+/* ================= stage 4: fed / fasted ================= */
+function setMode(m){S.mode=m;paintEdges();log(m==='fed'?'«Тоқ күй» режимі қосылды.':'«Аш күй» режимі қосылды.');stats();stage4()}
+function setOrgan(o){S.organ=o;if(o!=='all')S.org[o]=1;paintEdges();stats();renderRes();stage4();if(o!=='all')toast(`${ORG[o]}: осы мүшеде жүретін жолдар ерекшеленді.`)}
+function stage4(){const mb=`<button class="chip2 fed${S.mode==='fed'?' on':''}" id="mFed">Тоқ күй<small>инсулин</small></button><button class="chip2 fast${S.mode==='fast'?' on':''}" id="mFast">Аш күй<small>глюкагон</small></button>`+
+  ['all','liver','muscle','adipose','brain'].map(o=>`<button class="chip2${S.organ===o?' on':''}" data-o="${o}">${o==='all'?'Барлық мүшелер':ORG[o]}</button>`).join('');
+  const bind=()=>{$('#mFed').onclick=()=>setMode('fed');$('#mFast').onclick=()=>setMode('fast');bar.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>setOrgan(b.dataset.o))};
+  const all=Object.keys(S.tab.fed).length+Object.keys(S.tab.fast).length===ROWS.length*2;
+  if(all){if(!S.done){S.done=true;S.st=5;log('4-кезең аяқталды: схема толық құрастырылды.');toast('Жұмыс аяқталды! Режимдер мен мүшелер сүзгісін еркін зерттеуге болады.','ok');renderRes()}
+    setBar(mb+`<div class="q">Жұмыс аяқталды. Режимдер мен мүшелерді ауыстырып, ағындарды салыстырыңыз; схеманың скриншотын есепке қосыңыз.</div>`);bind();stats();return}
+  if(!S.mode){setBar(mb+'<div class="q">Алдымен режимді таңдаңыз: «Тоқ күй» немесе «Аш күй».</div>');bind();return}
+  const T=S.tab[S.mode];const i=ROWS.findIndex((r,k)=>!T[k]);
+  if(i<0){setBar(mb+`<div class="q">${S.mode==='fed'?'Тоқ күй':'Аш күй'} бойынша сұрақтар аяқталды. Екінші режимді таңдаңыз.</div>`);bind();return}
+  const r=ROWS[i],ans=S.mode==='fed'?r[1]:r[2];const opts=shuffle([r[1],r[2],r[3]]);
+  q(`${S.mode==='fed'?'Тоқ күй':'Аш күй'}: ${r[0]}?`,opts,k=>{if(opts[k]===ans){T[i]=1;log(`${S.mode==='fed'?'Тоқ күй':'Аш күй'} – ${r[0]}: ${ans}.`);toast('Дұрыс: '+ans,'ok');renderRes();stats();stage4()}else bad(`Ағындарға қараңыз: ${S.mode==='fed'?'тоқ күйде инсулин әсерінен синтез жолдары':'аш күйде глюкагон әсерінен ыдырау жолдары мен глюконеогенез'} белсенді.`)},mb);bind()}
+
+/* ================= picking ================= */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pickAt(x,y){const r=el.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const objs=[];for(const n of NODES){objs.push(n.slot.visible?n.slot:n.body)}for(const e of EDGES)objs.push(e.hit);const h=ray.intersectObjects(objs,false)[0];return h?h.object:null}
+let dx0=0,dy0=0,lastTap=0,tx0=0,ty0=0;el.addEventListener('pointerdown',e=>{dx0=e.clientX;dy0=e.clientY});
+el.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-dx0,e.clientY-dy0)>8||S.busy)return;const o=pickAt(e.clientX,e.clientY);const now=performance.now();
+  if(o){const n=o.userData.node,ed=o.userData.edge;
+    if(n){if(!S.placed[n.id]){if(S.sel)tryPlace(S.sel,n);else{card('Бос орын',`Кеңес: ${n.clue}.`);toast(`Кеңес: ${n.clue}.`)}}else card(n.t,n.info,CLSN[n.c])}
+    else if(ed){if(S.st===2&&KEY.includes(ed.id)&&!S.named[ed.id])askName(ed,false);else if(S.st>=2){showName(ed);card(ed.n,`${NB[ed.a].t} → ${NB[ed.b].t}. Негізгі фермент: ${ed.enz}. Реттелуі: ${ed.h}. Мүшелер: ${ed.org.includes('all')?'барлық жасушалар':ed.org.map(k=>ORG[k].toLowerCase()).join(', ')}.`,`тоқ күйде белсенділігі: ${Math.round(ed.fed*100)} %, аш күйде: ${Math.round(ed.fast*100)} %`)}else toast('Алдымен барлық метаболитті орналастырыңыз.')}}
+  if(now-lastTap<380&&Math.hypot(e.clientX-tx0,e.clientY-ty0)<30){lastTap=0;const r=el.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(board,false)[0];const t=h?h.point.clone():controls.target.clone();const d=camera.position.clone().sub(controls.target).normalize();camTo({t,p:t.clone().add(d.multiplyScalar(7))},.6)}else{lastTap=now;tx0=e.clientX;ty0=e.clientY}});
+
+/* ================= panel & loop ================= */
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=3;controls.maxDistance=60;controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+controls.minAzimuthAngle=-1.1;controls.maxAzimuthAngle=1.1;controls.minPolarAngle=.35;controls.maxPolarAngle=2.1;
+let sheetOpen=false;
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);if(MOB.matches&&!sheetOpen)toggleSheet()});
+function toggleSheet(){sheetOpen=!sheetOpen;$('#panel').classList.toggle('open',sheetOpen)}
+$('#grab').onclick=toggleSheet;
+let last=performance.now();const lp=V();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.res()}}
+  const T=now/1000;
+  for(const e of EDGES){const a=act(e);const on=(S.mode&&a>.12&&orgOK(e))||(e.flowT&&now-e.flowT<2600);const sp=S.mode?.12+.38*a:.4;
+    e.parts.forEach((p,k)=>{p.visible=!!on;if(on){p.position.copy(e.curve.getPoint(((T*sp)+k/5)%1));p.scale.setScalar(S.mode?.7+.6*a:1)}});
+    e.mat.emissiveIntensity=S.pulseE===e?.35+.35*Math.sin(now/140):0}
+  for(const n of NODES)if(n.slot.visible){n.q.material.opacity=.55+.35*Math.sin(now/300+n.x)}
+  for(const e of EDGES)if(e.qm&&e.qm.visible){const k=1+.12*Math.sin(now/220);e.qm.scale.set(e.qm.userData.bs[0]*k*1.4,e.qm.userData.bs[1]*k*1.4,1)}
+  controls.update();
+  if(labelsOn)for(const s of labels){if(!s.visible||s.userData===undefined||(s===undefined))continue;if(EDGES.some(e=>e.qm===s))continue;s.getWorldPosition(lp);const f=THREE.MathUtils.clamp(camera.position.distanceTo(lp)/16,.35,2.2);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const was=PORT;const now=MOB.matches&&camera.aspect<1;if(now!==was||!S.bounds){layout();const g=S.bounds?frameAll():null;if(g){camera.position.copy(g.p);controls.target.copy(g.t)}}}
+new ResizeObserver(resize).observe(stage);resize();
+{const g=frameAll();camera.position.copy(g.p);controls.target.copy(g.t)}
+paintEdges();renderRes();stats();stage1();requestAnimationFrame(loop);$('#load').remove();
+{const w=$('#wlc');const close=()=>{w.hidden=true;document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape'||e.key==='Enter')close()};w.querySelector('.go').onclick=close;document.addEventListener('keydown',k);setTimeout(()=>{try{w.querySelector('.go').focus({preventScroll:true})}catch(e){}},50)}
+window.__t={S,NODES,EDGES,tryPlace:(id)=>tryPlace(id,NB[id]),tryWrong:(cid,id)=>tryPlace(cid,NB[id]),answerName:(id,ok=true)=>{const e=EB[id];askName(e,false);const b=[...bar.querySelectorAll('.chip2[data-i]')].find(x=>(x.textContent===e.n)===ok);b&&b.click()},
+  answerBar:(txt)=>{const b=[...bar.querySelectorAll('.chip2[data-i]')].find(x=>x.textContent===txt);if(b){b.click();return 1}return 0},bar:()=>bar.innerText,setMode,setOrgan,camera,frameAll,scr,wpos};
+Object.assign(window.__t,{ROWS,HQ,HOPT,KEY,EB,stage4});
+}
+
+</script></body></html>

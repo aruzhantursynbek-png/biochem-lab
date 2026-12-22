@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Виртуалды зертхана №11: нәруыз биосинтезі</title>
+<meta name="claude:search" content="№11 зертханалық сабаққа арналған нәруыз биосинтезінің 3D виртуалды зертханасы: матрицалық тізбекті анықтау, транскрипция, РНҚ-полимераза, мРНҚ процессингі, сплайсинг, трансляция, рибосома, тРНҚ, пептидтік байланыс, терминация.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тыныш, нақты зертхана. IDEA: зертханалық үстел + жұмыс журналы.
+   PICTURE: толық экранды 3D үстел. COLOUR/TYPE: қою көк, ақ, күлгін акцент; Inter.
+   LAYOUT: сахна + оң жақ панель; телефонда төменгі жылжымалы парақ. */
+:root{--bg:#e6ebf1;--pn:#ffffff;--ink:#14213d;--mu:#5a6579;--ln:#dfe4eb;--soft:#f2f5f9;--acc:#6b2fb3;--ok:#127a52;--warn:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0 400px 0 0;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#top{position:fixed;left:0;right:400px;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none;z-index:5}
+#top h1{font-size:16px;line-height:1.2;margin:0 auto 0 4px;font-weight:700;color:#14213d;background:rgba(255,255,255,.88);padding:8px 12px;border-radius:12px;pointer-events:auto}
+#top h1 small{display:block;font-weight:500;color:#5a6579;font-size:12px}
+.tb{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap}
+.btn{min-height:40px;padding:0 13px;border-radius:12px;border:1px solid rgba(20,33,61,.15);background:rgba(255,255,255,.92);color:#14213d;font-weight:600;font-size:14px;cursor:pointer}
+.btn:hover{background:#fff}.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:#14213d;color:#fff;border-color:#14213d}
+#clock{position:fixed;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chip{background:rgba(20,33,61,.88);color:#fff;border-radius:12px;padding:7px 12px;font-size:13px;font-weight:600}
+#toast{position:fixed;left:calc((100vw - 400px)/2);top:calc(70px + env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:40;max-width:min(560px,calc(100vw - 440px));background:#14213d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.warn{background:#9a3412}#toast.ok{background:#0f5f41}
+#info{position:fixed;left:12px;bottom:12px;z-index:6;width:min(360px,calc(100vw - 24px));max-height:55vh;overflow:auto;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#info h3{margin:0 40px 4px 0;font-size:16px}#info p{margin:0 0 6px;color:var(--mu);font-size:14px}
+#info .st{font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:10px;padding:8px 10px;margin:6px 0}
+#info .x{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mu)}
+#info .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--pn);font-weight:600;cursor:pointer}
+.pbtn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:50;font-weight:600;color:var(--mu)}
+</style>
+
+<style>
+#panel{position:fixed;right:0;top:0;bottom:0;width:400px;background:var(--pn);border-left:1px solid var(--ln);display:flex;flex-direction:column;z-index:8;padding-top:env(safe-area-inset-top)}
+#grab{display:none}
+#now{padding:14px 18px 12px;border-bottom:1px solid var(--ln);background:var(--soft)}
+.kick{font-size:12px;font-weight:600;color:var(--acc);margin-bottom:4px}
+#now p{margin:0;font-size:14px;color:var(--mu)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:8px 0 2px}.bar b{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+#tabs button{flex:1 0 auto;min-height:44px;border:0;background:none;padding:0 10px;font-weight:600;font-size:13.5px;color:var(--mu);border-bottom:3px solid transparent;cursor:pointer}
+#tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#body{flex:1;overflow-y:auto;padding:12px 16px 24px;-webkit-overflow-scrolling:touch}
+.exg{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 4px}
+.ex{border-bottom:1px solid var(--ln);padding:8px 0 10px 34px;position:relative;font-size:14px}
+.ex::before{content:"";position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:50%;border:2px solid var(--ln)}
+.ex.done::before{content:"✓";border-color:var(--ok);background:var(--ok);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.ex b{display:block}.ex small{color:var(--mu);display:block}
+.ex details{margin-top:4px}.ex summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13px;min-height:30px;display:flex;align-items:center}
+.ex details p{margin:4px 0 0;font-size:13px}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}
+.rt th,.rt td{border:1px solid var(--ln);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.rt th{background:var(--soft);font-weight:600}.rt td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt .e{color:#a0a8b6}
+h4.tt{margin:10px 0 2px;font-size:14px}
+.th h4{margin:14px 0 4px;font-size:15px}.th p,.th li{font-size:14px;margin:0 0 6px}.th ul{padding-left:18px;margin:0}.th .note{color:var(--mu);font-size:13px}
+.eq{background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px;margin:4px 0 8px}
+#logl{list-style:none;margin:0;padding:0}#logl li{padding:8px 0;border-bottom:1px solid var(--ln);font-size:14px}#logl time{color:var(--mu);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mu);font-size:14px}
+.concl{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:#e8f5ee;border:1px solid #9fd3b8;font-size:13.5px}
+.warnb{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#fff4ec;border:1px solid #f3c6a7;font-size:13px}
+.calc h4{margin:16px 0 6px;font-size:15px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.fg label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mu);font-weight:600;gap:3px}
+.fg input,.fg select,.drow input,.drow select{min-height:40px;border:1px solid var(--ln);border-radius:10px;padding:0 10px;font-size:16px;background:#fff;width:100%}
+.fg .full{grid-column:1/-1}
+.res{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+.res b{font-variant-numeric:tabular-nums}
+.timer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.timer .tv{font:700 22px/1 Inter,system-ui;font-variant-numeric:tabular-nums;min-width:74px}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.drow .x{min-height:40px;border:1px solid var(--ln);border-radius:10px;background:#fff;cursor:pointer}
+.drow .cust{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--warn);font-weight:600}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+ #stage{inset:0 0 120px 0}
+ #top{right:0;padding:calc(8px + env(safe-area-inset-top)) 8px 6px;gap:6px}
+ #top h1{display:none}.tb{width:100%;justify-content:space-between;gap:4px}
+ .btn{min-height:40px;padding:0 8px;font-size:12.5px;flex:1 1 auto}
+ #panel{left:0;width:auto;top:auto;height:150px;border-left:0;border-top:1px solid var(--ln);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.15);transition:height .25s;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.open{height:min(72vh,660px)}
+ #grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;flex:none}
+ #grab::before{content:"";display:block;margin:8px auto;width:44px;height:5px;border-radius:3px;background:var(--ln)}
+ #now{padding:0 14px 8px;background:none;border:0}
+ #toast{left:50%;max-width:calc(100vw - 24px);top:calc(62px + env(safe-area-inset-top))}
+ #clock{bottom:160px}#info{bottom:160px;max-height:45vh}
+}
+</style>
+
+<style>
+.modal{position:fixed;inset:0;z-index:60;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal[hidden]{display:none}
+.msheet{background:#fff;color:var(--ink);border-radius:18px;width:min(440px,100%);padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.msheet h3{margin:0 0 4px;font-size:17px}.msheet p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--soft);font-weight:700;font-size:14.5px;cursor:pointer;padding:4px 8px}
+.opts button:hover{border-color:var(--acc)}
+.msheet .cn{margin-top:12px;width:100%}
+#wlc{position:fixed;inset:0;z-index:99999;background:rgba(17,27,43,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#wlc[hidden]{display:none}
+#wlc .wbx{background:#fff;color:#1b2433;border-radius:20px;width:100%;max-width:720px;max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#wlc h2{margin:0 0 10px;font-size:26px;line-height:1.2}
+#wlc p{margin:0 0 12px;color:#2b3445}#wlc ul{margin:0 0 18px;padding-left:22px}#wlc li{margin:0 0 8px}
+#wlc .go{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:#1565d8;color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+@media(max-width:600px){#wlc .wbx{padding:18px 18px 16px;font-size:15px}#wlc h2{font-size:21px}}
+</style>
+
+<style>
+#bar{position:fixed;left:16px;right:416px;bottom:16px;z-index:6;display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin;align-items:flex-end;flex-wrap:wrap;justify-content:center}
+#bar .q{flex:1 1 100%;background:rgba(20,33,61,.9);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;text-align:center}
+#bar .chip2{flex:0 0 auto;min-height:48px;padding:6px 16px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.96);font-weight:650;font-size:14.5px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);color:#14213d;line-height:1.15;touch-action:none;user-select:none}
+#bar .chip2 small{display:block;font-weight:500;font-size:11.5px;color:#5a6579}
+#bar .chip2.drag{background:#fff6e0;border-color:#f0c36a;cursor:grab}
+#pool{position:fixed;left:16px;right:416px;bottom:16px;z-index:7;display:none;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#pool.on{display:flex}
+#pool .nt{width:66px;height:66px;border-radius:16px;font:800 28px/1 Inter,system-ui;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 18px rgba(0,0,0,.25);border:3px solid rgba(255,255,255,.7)}
+#pool .nt small{font:600 10px Inter;opacity:.9;margin-top:2px}
+#pool .tr{min-width:84px;min-height:66px;border-radius:14px;background:#fff;border:2px solid #d8dee8;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;box-shadow:0 6px 16px rgba(0,0,0,.18);padding:4px 8px;font-weight:700;color:#14213d}
+#pool .tr b{font-size:16px}#pool .tr small{font:600 12px Inter;color:#5a6579}
+#pool .tr.rf{background:#ffe8e8;border-color:#f0a0a0}
+#pool .auto{min-height:48px;padding:6px 14px;border-radius:14px;border:1px solid var(--ln);background:#fff;font-weight:650;cursor:pointer}
+#pool .hint{background:rgba(20,33,61,.9);color:#fff;border-radius:12px;padding:8px 12px;font-size:13.5px;max-width:420px;flex:1 1 100%;text-align:center}
+.ghost{position:fixed;z-index:50;pointer-events:none;min-width:64px;height:56px;padding:0 10px;border-radius:14px;font:800 18px/56px Inter;text-align:center;color:#14213d;background:#fff;opacity:.92;transform:translate(-50%,-50%);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.stat{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 10px}.stat td{border-bottom:1px solid var(--ln);padding:6px 4px}.stat td:first-child{width:55%;color:var(--mu)}.stat td.n{text-align:right;font-weight:700}
+.card{background:var(--soft);border-radius:14px;padding:12px 14px;margin:4px 0 10px}.card h4{margin:0 0 4px}.card p{margin:4px 0;font-size:14px}.card .chg{color:#1e7a4c;font-weight:600}
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 14px;table-layout:fixed}.rt td,.rt th{border:1px solid var(--ln);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.rt th{background:var(--soft)}.rt .e{color:#a0a8b6}
+.seq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.5px}
+.gc{width:100%;border-collapse:collapse;font-size:11.5px;margin:6px 0 10px;table-layout:fixed}.gc td,.gc th{border:1px solid var(--ln);padding:3px 4px;vertical-align:top}.gc th{background:var(--soft)}.gc td{font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.35}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){#bar,#pool{left:8px;right:8px;bottom:158px}#pool .nt{width:56px;height:56px;font-size:24px}#pool .tr{min-width:70px;min-height:58px}#pool{gap:6px}}
+</style>
+<div id="stage"></div>
+<header id="top">
+  <h1>Виртуалды зертхана · №11<small>Нәруыз биосинтезі: транскрипция, процессинг, трансляция</small></h1>
+  <div class="tb">
+    <button class="btn" id="camAll">Жалпы</button>
+    <button class="btn" id="camFoc">Жақындату</button>
+    <button class="btn on" id="lblBtn" aria-pressed="true">Атаулар</button>
+    <button class="btn" id="resetBtn">Қайта</button>
+  </div>
+</header>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="load">3D модель жүктелуде…</div>
+<div id="bar" aria-label="Әрекеттер"></div>
+<div id="pool" aria-label="Нуклеотидтер мен тРНҚ"></div>
+<aside id="panel">
+  <button id="grab" aria-label="Панельді ашу немесе жабу"></button>
+  <div id="now"><div class="kick" id="progT">Кезең: 0 / 5</div><div class="bar"><b id="progB"></b></div><p id="nowP"></p></div>
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="s" aria-selected="true">Барысы</button>
+    <button role="tab" data-tab="r" aria-selected="false">Нәтижелер</button>
+    <button role="tab" data-tab="j" aria-selected="false">Журнал</button>
+    <button role="tab" data-tab="t" aria-selected="false">Теория</button>
+  </div>
+  <div id="body">
+    <section data-pane="s"><div id="card"></div><h4>Көрсеткіштер</h4><table class="stat" id="stat"></table></section>
+    <section data-pane="r" hidden><div id="res"></div></section>
+    <section data-pane="j" hidden><ul id="logl"><li class="empty">Симуляция барысы осында жазылады.</li></ul></section>
+    <section data-pane="t" hidden class="th">
+      <h4>Негізгі қағидалар</h4>
+      <ul><li>ДНҚ тізбектері антипараллель. 5′-ұшында бос фосфат тобы, 3′-ұшында бос гидроксил (–OH) тобы болады.</li>
+      <li>РНҚ-полимераза матрицалық тізбекті 3′→5′ бағытында оқиды, мРНҚ 5′→3′ бағытында синтезделеді. мРНҚ кодтаушы тізбекпен бірдей, тек T-ның орнында U болады.</li>
+      <li>Промотор – РНҚ-полимераза байланысып, транскрипцияны бастайтын реттеуші аймақ (эукариоттарда TATA-қорабы).</li>
+      <li>Процессинг: интрондар сплайсосомамен кесіліп шығарылады (интрон көбіне GU-мен басталып, AG-мен аяқталады), экзондар біріктіріледі; 5′-ұшына m⁷G-қалпақша, 3′-ұшына поли(А)-құйрық жалғанады.</li>
+      <li>Трансляция AUG старт-кодонынан басталады. тРНҚ антикодоны (3′→5′) мРНҚ кодонымен (5′→3′) комплементар жұптасады.</li>
+      <li>Рибосоманың A-орталығына аминоацил-тРНҚ келеді, P-орталықта пептидил-тРНҚ тұрады, E-орталықтан бос тРНҚ шығады. Аминқышқылдар арасында пептидтік байланыс түзіледі.</li>
+      <li>Стоп-кодондарға (UAA, UAG, UGA) сәйкес тРНҚ жоқ: оларды босату факторлары таниды, полипептид босатылып, рибосома суббірліктері ажырайды.</li></ul>
+      <h4>Генетикалық код (мРНҚ кодондары)</h4>
+      <div id="gcode"></div>
+      <p class="note">Түстер: A — қызыл, T — сары, G — жасыл, C — көк, U — күлгін. Модель жеңілдетілген: ген 33 нуклеотидтен, екі интроннан тұрады.</p>
+    </section>
+  </div>
+</aside>
+<div id="wlc" role="dialog" aria-modal="true" aria-labelledby="wlcT"><div class="wbx">
+<h2 id="wlcT">Виртуалды зертханаға қош келдіңіз</h2>
+<p>Бұл зертханада нәруыз биосинтезінің барлық кезеңін 3D модельде өзіңіз орындайсыз: ДНҚ тізбектерінің бағытын анықтау, транскрипция, мРНҚ процессингі және трансляция. Әр әрекеттің нәтижесі анимациямен көрсетіледі, «Нәтижелер» бөліміндегі кесте өзі толтырылады.</p>
+<ul>
+<li><b>Төменгі батырмалар:</b> әр кезеңде сұрақ немесе керекті зат шығады. Жауапты батырмамен таңдайсыз.</li>
+<li><b>Сүйреу:</b> РНҚ-полимеразаны, нуклеотидтерді (A, U, G, C, T) және тРНҚ-ларды басып тұрып, 3D модельдегі керекті орынға апарыңыз. Нуклеотидті жай түртсеңіз, ол жыпылықтаған орынға қойылады.</li>
+<li><b>Процессинг:</b> пре-мРНҚ-дағы интронды басып тұрып, сплайсосомаға сүйреңіз.</li>
+<li><b>Трансляция:</b> мРНҚ-дағы старт-кодонды түртіңіз, содан кейін кодонға сәйкес тРНҚ-ны рибосомаға сүйреңіз.</li>
+<li><b>Камера:</b> бос жерді сүйресеңіз айналады, екі саусақпен немесе дөңгелекпен жақындайды, екі рет түртсеңіз сол жерге жақындайды. «Жақындату» батырмасы қазіргі жұмыс орнын көрсетеді.</li>
+</ul>
+<button class="go" type="button">Бастау</button>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const isTouch=matchMedia('(pointer:coarse)').matches;
+const FONT='Inter, system-ui, sans-serif';
+try{await Promise.race([Promise.all([document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+
+/* ================= renderer ================= */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.75:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);const el=renderer.domElement;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdde4ec);scene.fog=new THREE.Fog(0xdde4ec,45,100);
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(42,1,.05,200);camera.position.set(0,13,15);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f7a88,.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(5,16,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:9,bottom:-9,far:50});
+sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+/* ================= helpers ================= */
+const std=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const GLASS=new THREE.MeshPhysicalMaterial({color:0xeef8ff,roughness:.04,metalness:0,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,clearcoat:1,envMapIntensity:1.4});
+const AMBER=new THREE.MeshPhysicalMaterial({color:0x8a4b14,roughness:.1,transparent:true,opacity:.55,depthWrite:false});
+const liq=(c,o=.72)=>new THREE.MeshStandardMaterial({color:c,roughness:.15,transparent:true,opacity:o,depthWrite:false});
+const HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+const cyl=(rt,rb,h,m,seg=28,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg,1,open),m);
+const box=(w,h,d,m)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+function at(m,x,y,z){m.position.set(x,y,z);return m}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+function bandTex(lines,bg='#ffffff',fg='#14213d'){return canvasTex(512,180,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+  lines.forEach((t,i)=>{let fs=i?30:40;g.font=`${i?500:700} ${fs}px ${FONT}`;while(g.measureText(t).width>w*.92&&fs>16){fs-=2;g.font=`${i?500:700} ${fs}px ${FONT}`}g.fillText(t,w/2,h/2+(i-(lines.length-1)/2)*48)})})}
+function band(r,h,lines,y,bg){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,32,1,true,-Math.PI/2.3,Math.PI/1.15),new THREE.MeshStandardMaterial({map:bandTex(lines,bg),roughness:.8,side:THREE.DoubleSide}));m.position.y=y;return m}
+const colorOf=s=>new THREE.Color(s);
+const fmt=(n,d=1)=>n.toFixed(d).replace('.',',');
+
+
+/* ================= labels ================= */
+const labels=[];let labelsOn=true;
+function makeLabel(text,small){const c=document.createElement('canvas'),g=c.getContext('2d');const fs=small?34:38;g.font=`600 ${fs}px ${FONT}`;const w=Math.ceil(g.measureText(text).width)+30;c.width=w;c.height=58;
+  g.font=`600 ${fs}px ${FONT}`;g.fillStyle='rgba(255,255,255,.93)';rr(g,2,2,w-4,54,14);g.fill();g.fillStyle='#14213d';g.textBaseline='middle';g.fillText(text,15,31);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const k=isTouch?.0062:.005;s.userData.bs=[w*k,58*k];s.scale.set(w*k,58*k,1);s.center.set(.5,0);s.renderOrder=20;s.userData.isLabel=true;return s}
+
+/* ================= registry ================= */
+const items={},pick=[];
+function reg(id,g,o){g.position.set(o.x,o.y||0,o.z);g.userData={...g.userData,id,kind:o.kind||'misc',r:o.r,h:o.h,name:o.name,info:o.info,drag:o.drag!==false,restY:o.restY||0};
+  const hit=o.box?box(...o.box,HIT):new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r,o.h,12),HIT);hit.position.y=o.box?o.box[1]/2:o.h/2;hit.userData.hit=true;g.add(hit);
+  g.traverse(m=>{if(m.isMesh&&!m.userData.hit){m.castShadow=!m.material.transparent;m.receiveShadow=true}});
+  scene.add(g);items[id]=g;pick.push(g);if(o.label)setLabel(g,o.label,o.ly);return g}
+function setLabel(g,text,ly){if(g.userData.label){g.remove(g.userData.label);labels.splice(labels.indexOf(g.userData.label),1)}const s=makeLabel(text,g.userData.kind==='tube');s.position.y=(ly??g.userData.h)+.18;s.visible=labelsOn;g.add(s);g.userData.label=s;labels.push(s)}
+
+
+/* ================= animation core ================= */
+const tweens=[];
+function tween(dur,fn){if(window.__fast){fn(1);return Promise.resolve()}return new Promise(res=>tweens.push({t:0,dur,fn,res}))}
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;const wait=s=>tween(s,()=>{});
+scene.background=new THREE.Color(0x0f1828);scene.fog=null;scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;sun.castShadow=false;
+
+/* ================= sequences ================= */
+const PRE='GCA'+'AUGGCU'+'GUACAG'+'UUUGGC'+'GUUCAG'+'UGGUAA';            // pre-mRNA, 33 nt
+const SEG=i=>i<9?'e1':i<15?'i1':i<21?'e2':i<27?'i2':'e3';
+const CODING='TATAATGC'+PRE.replace(/U/g,'T')+'CG';                     // coding strand 5'->3', 43 nt
+const TSS=8,NT=CODING.length;const CMP={A:'T',T:'A',G:'C',C:'G'};const RCMP={A:'U',T:'A',G:'C',C:'G',U:'A'};
+const TEMPL=[...CODING].map(c=>CMP[c]).join('');                         // template strand, written 3'->5'
+const MATURE='GCAAUGGCU'+'UUUGGC'+'UGGUAA';                               // 18 nt
+const CODE={UUU:'Phe',UUC:'Phe',UUA:'Leu',UUG:'Leu',CUU:'Leu',CUC:'Leu',CUA:'Leu',CUG:'Leu',AUU:'Ile',AUC:'Ile',AUA:'Ile',AUG:'Met',GUU:'Val',GUC:'Val',GUA:'Val',GUG:'Val',
+ UCU:'Ser',UCC:'Ser',UCA:'Ser',UCG:'Ser',CCU:'Pro',CCC:'Pro',CCA:'Pro',CCG:'Pro',ACU:'Thr',ACC:'Thr',ACA:'Thr',ACG:'Thr',GCU:'Ala',GCC:'Ala',GCA:'Ala',GCG:'Ala',
+ UAU:'Tyr',UAC:'Tyr',UAA:'Stop',UAG:'Stop',CAU:'His',CAC:'His',CAA:'Gln',CAG:'Gln',AAU:'Asn',AAC:'Asn',AAA:'Lys',AAG:'Lys',GAU:'Asp',GAC:'Asp',GAA:'Glu',GAG:'Glu',
+ UGU:'Cys',UGC:'Cys',UGA:'Stop',UGG:'Trp',CGU:'Arg',CGC:'Arg',CGA:'Arg',CGG:'Arg',AGU:'Ser',AGC:'Ser',AGA:'Arg',AGG:'Arg',GGU:'Gly',GGC:'Gly',GGA:'Gly',GGG:'Gly'};
+const AAK={Met:'метионин',Ala:'аланин',Phe:'фенилаланин',Gly:'глицин',Trp:'триптофан',Pro:'пролин',Lys:'лизин',Glu:'глутамин қышқылы',Arg:'аргинин'};
+const anti=cod=>[...cod].map(c=>RCMP[c]).join('');                        // anticodon written 3'->5'
+
+/* ================= materials & nucleotides ================= */
+const BC={A:0xe74c3c,T:0xf1c40f,G:0x2ecc71,C:0x3d8bfd,U:0xc77dff};
+const COL={cod:0x3567c9,tem:0x3567c9,temH:0x6fa0ff,rna:0xc77dff,ex:0x8fd3ff,intr:0xff9f43};
+const mats={};const M=(c,e=0,o=1)=>{const k=c+'_'+e+'_'+o;return mats[k]||(mats[k]=new THREE.MeshStandardMaterial({color:c,roughness:.38,metalness:.05,emissive:c,emissiveIntensity:e,transparent:o<1,opacity:o,depthWrite:o>=1}))};
+const gNode=new THREE.SphereGeometry(.17,14,10),gBase=new THREE.CylinderGeometry(.1,.1,1,10);gBase.translate(0,.5,0);
+const gLink=new THREE.CylinderGeometry(.07,.07,1,8);gLink.translate(0,.5,0);
+const UP=V(0,1,0),T1=V(),T2=V(),DIR=V();
+const root=new THREE.Group();scene.add(root);
+const letTex={};function letter(ch){if(!letTex[ch])letTex[ch]=canvasTex(64,64,(g,w,h)=>{g.fillStyle='#fff';g.font=`800 46px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,w/2,h/2+2)});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:letTex[ch],depthTest:false,transparent:true}));s.scale.set(.36,.36,1);s.renderOrder=15;return s}
+function makeNt(base,col){const g=new THREE.Group();const n=new THREE.Mesh(gNode,M(col));const b=new THREE.Mesh(gBase,M(BC[base],.12));const l=letter(base);g.add(n,b,l);g.userData={n,b,l,base};root.add(g);return g}
+function orient(nt,p,dir,len){const u=nt.userData;nt.position.copy(p);DIR.copy(dir).normalize();u.b.scale.set(1,Math.max(.05,len),1);u.b.quaternion.setFromUnitVectors(UP,DIR);u.l.position.copy(DIR).multiplyScalar(-.42)}
+function mkLink(c){const m=new THREE.Mesh(gLink,M(c));root.add(m);return m}
+function link(m,a,b){DIR.subVectors(b,a);const d=DIR.length();m.position.copy(a);m.scale.set(1,d,1);m.quaternion.setFromUnitVectors(UP,DIR.normalize())}
+const tagL=(t,small=true)=>{const s=makeLabel(t,small);s.center.set(.5,.5);scene.add(s);labels.push(s);return s};
+
+/* ================= DNA ================= */
+const DX=.56,TW=.6,Y0=2.1;const X=i=>(i-(NT-1)/2)*DX;
+const S={st:1,q:0,open:Array(NT).fill(0),err:0,wrong:0,manual:0,auto:false,ri:TSS,rna:[],tail:0,pep:[],cod:1,busy:false,done:false,t0:performance.now(),res:{}};
+window.__s=S;
+const dna=[[],[]],dl=[[],[]];
+for(let i=0;i<NT;i++){dna[0][i]=makeNt(CODING[i],COL.cod);dna[1][i]=makeNt(TEMPL[i],COL.tem)}
+for(let s=0;s<2;s++)for(let i=0;i<NT-1;i++)dl[s][i]=mkLink(COL.cod);
+function dnaPos(s,i,o){const a=i*TW+(s?Math.PI:0),r=.85;o.set(X(i),r*Math.sin(a),r*Math.cos(a));const e=ease(Math.min(1,S.open[i]));if(e>0){o.y+=((s?-Y0:Y0)-o.y)*e;o.z*=1-e}return o}
+// end tags
+const endT={l0:tagL('–P'),r0:tagL('–OH'),l1:tagL('–OH'),r1:tagL('–P')};
+const endN={l0:tagL('?'),r0:tagL('?'),l1:tagL('?'),r1:tagL('?')};
+const promL=tagL('Промотор (TATA-қорабы)',false);const strandL=[tagL('Кодтаушы тізбек',false),tagL('Матрицалық тізбек',false)];strandL.forEach(s=>s.visible=false);
+const promBox=new THREE.Mesh(new THREE.BoxGeometry(6*DX+.3,2.6,2.2),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:.07,depthWrite:false}));promBox.position.set((X(0)+X(5))/2,0,0);scene.add(promBox);
+
+/* ================= RNA polymerase ================= */
+const pol=new THREE.Group();{const b=new THREE.Mesh(new THREE.SphereGeometry(1.25,28,20),M(0x2fbf9b,.15,.45));b.scale.set(1.5,1.35,1.1);pol.add(b);const c=new THREE.Mesh(new THREE.TorusGeometry(1.05,.18,10,30),M(0x1f8a6f,.2));c.rotation.y=Math.PI/2;pol.add(c);
+ const lb=makeLabel('РНҚ-полимераза');lb.position.y=2.2;pol.add(lb);labels.push(lb);pol.visible=false;pol.position.set(0,9,4);scene.add(pol)}
+
+/* ================= spliceosome ================= */
+const spl=new THREE.Group();{for(let k=0;k<5;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(.55+Math.random()*.25,20,14),M([0x9b6bff,0x8a5cf0,0xb38bff,0x7d55e6,0xa77cff][k],.15,.85));s.position.set(Math.cos(k*1.3)*.7,Math.sin(k*1.9)*.45,Math.sin(k*1.3)*.5);spl.add(s)}
+ const lb=makeLabel('Сплайсосома');lb.position.y=1.5;spl.add(lb);labels.push(lb);spl.position.set(0,8.4,0);spl.visible=false;scene.add(spl)}
+
+/* ================= ribosome ================= */
+const MY=-5.2,MDX=.62;let MX0=0;const MXi=i=>MX0+i*MDX;
+const ribo=new THREE.Group();const rLarge=new THREE.Mesh(new THREE.SphereGeometry(1,30,20),M(0x5d7bd8,.1,.3));rLarge.scale.set(3.2,2.0,1.6);rLarge.position.y=2.0;
+const rSmall=new THREE.Mesh(new THREE.SphereGeometry(1,30,20),M(0x8ea6f0,.1,.38));rSmall.scale.set(2.8,.9,1.5);rSmall.position.y=-.6;ribo.add(rLarge,rSmall);
+const siteL={};['E','P','A'].forEach((k,j)=>{const s=makeLabel(k+'-орталық',true);s.center.set(.5,.5);s.position.set((j-1)*3*MDX,3.6,0);ribo.add(s);labels.push(s);siteL[k]=s});
+{const lb=makeLabel('Рибосома');lb.position.set(-4.6,2.4,0);ribo.add(lb);labels.push(lb)}
+ribo.visible=false;scene.add(ribo);
+
+/* ================= tRNA builder ================= */
+const AAC={Met:0xffd166,Ala:0x06d6a0,Phe:0xef476f,Gly:0x9be7ff,Trp:0xb388ff,Pro:0xff9f1c,Lys:0x48cae4,Glu:0xf15bb5,Arg:0x80ed99};
+function tRNA(aa,ac){const g=new THREE.Group();const m=M(0xf4a261,.08);const st=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,1.6,12),m);st.position.y=1.05;g.add(st);
+  for(const [x,y] of [[-.42,1.15],[.42,1.15]]){const t=new THREE.Mesh(new THREE.TorusGeometry(.26,.08,8,18),m);t.position.set(x,y,0);g.add(t)}
+  const bot=new THREE.Mesh(new THREE.TorusGeometry(.3,.09,8,18),m);bot.position.y=.3;g.add(bot);
+  [...ac].forEach((c,k)=>{const b=new THREE.Mesh(gBase,M(BC[c],.15));b.scale.set(.9,.32,.9);b.rotation.z=Math.PI;b.position.set((k-1)*MDX,0,0);g.add(b);const l=letter(c);l.position.set((k-1)*MDX,-.3,0);g.add(l)});
+  let aaM=null;if(aa){aaM=aaBall(aa);aaM.position.y=2.15;g.add(aaM)}g.userData={aa,ac,aaM};scene.add(g);return g}
+function aaBall(aa){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),M(AAC[aa]||0xdddddd,.2)));const l=makeLabel(aa,true);l.center.set(.5,.5);l.position.set(0,0,.36);g.add(l);g.userData.lab=l;return g}
+
+/* ================= UI ================= */
+const toastEl=$('#toast');let toastTO;
+function toast(msg,kind=''){toastEl.textContent=msg;toastEl.className='show '+kind;clearTimeout(toastTO);toastTO=setTimeout(()=>toastEl.className=kind,4600)}
+const logEl=$('#logl');const tm=()=>{const s=Math.floor((performance.now()-S.t0)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function log(msg){const li=document.createElement('li');const t=document.createElement('time');t.textContent=tm();li.append(t,msg);logEl.querySelector('.empty')?.remove();logEl.prepend(li)}
+function bad(msg){S.err++;toast(msg,'warn');log('Қате әрекет: '+msg);stats()}
+function setCard(h,f,ch){const old=[...$('#card').querySelectorAll('.card')].slice(0,2).map(c=>{c.style.opacity='.62';return c.outerHTML}).join('');$('#card').innerHTML=`<div class="card"><h4>${h}</h4><p>${f}</p>${ch?`<p class="chg">Болған өзгеріс: ${ch}</p>`:''}</div>`+old}
+const NOW=['','ДНҚ тізбектерінің 5′ және 3′ ұштарын анықтап, матрицалық тізбекті таңдаңыз.','РНҚ-полимеразаны промотор аймағына сүйреп апарыңыз.','Нуклеотидтерді матрицалық ДНҚ-ға комплементар етіп орналастырыңыз (мРНҚ 5′→3′).','Интрондарды сплайсосомаға сүйреп апарыңыз.','Старт-кодонды тауып, тРНҚ-ларды рибосомаға орналастырыңыз.','Нәруыз биосинтезі аяқталды.'];
+const grp=(s,n=3)=>s.match(new RegExp(`.{1,${n}}`,'g')).join(' ');
+function stats(){const pl=S.rna.length;const rows=[['Кезең',S.done?'аяқталды':`${S.st} / 5`],['Ажыраған ДНҚ жұптары',`${S.open.filter(x=>x>.9).length}`],['Пре-мРНҚ нуклеотидтері',`${S.st>=3?Math.min(pl,PRE.length):0} / ${PRE.length}`],['Алынған интрондар',`${S.introns||0} / 2`],['Полипептидтегі аминқышқылдар',`${S.pep.length}`],['Пептидтік байланыстар',`${Math.max(0,S.pep.length-1)}`],['Комплементар емес таңдау',`${S.wrong}`],['Қате әрекеттер',`${S.err}`]];
+  $('#stat').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join('');
+  const n=S.done?5:S.st-1;$('#progT').textContent=S.done?'Барлық 5 кезең орындалды':`Кезең: ${n} / 5`;$('#progB').style.width=(n/5*100)+'%';$('#nowP').textContent=NOW[S.done?6:S.st]}
+function rec(k,v){S.res[k]=v;renderRes()}
+function renderRes(){const R=S.res;const c=k=>R[k]?`<td>${R[k]}</td>`:'<td class="e">—</td>';
+  $('#res').innerHTML='<h4>Нәтижелер кестесі</h4><table class="rt"><colgroup><col style="width:9%"><col style="width:24%"><col style="width:27%"><col></colgroup><tr><th>№</th><th>Кезең</th><th>Студенттің әрекеті</th><th>Нәтиже</th></tr>'+
+  [['1','Матрицалық тізбекті анықтау','5′ және 3′ бағыттарын белгілеу','r1'],['2','Транскрипцияның басталуы','РНҚ-полимеразаны промоторға орналастыру','r2'],['3','мРНҚ синтезі','Комплементар нуклеотидтерді орналастыру','r3'],['4','Процессинг','Интрондарды алып тастап, экзондарды біріктіру','r4'],['5','Трансляция','Кодонға сәйкес тРНҚ мен аминқышқылды таңдау','r5']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td>${c(r[3])}</tr>`).join('')+'</table>'+
+  (S.done?`<div class="card"><p><b>ДНҚ → мРНҚ → полипептид</b></p><p class="seq">Матрицалық ДНҚ (транскрипцияланатын бөлік): 3′–${grp(TEMPL.slice(TSS,TSS+PRE.length))}–5′</p><p class="seq">Жетілген мРНҚ: 5′–${grp(MATURE)}–3′</p><p class="seq">Полипептид: Met–Ala–Phe–Gly–Trp</p></div>`:'')}
+function gcode(){const B='UCAG';let h='<table class="gc"><tr><th></th>'+[...B].map(b=>`<th>${b}</th>`).join('')+'</tr>';for(const a of B){h+=`<tr><th>${a}</th>`;for(const b of B)h+='<td>'+[...B].map(c=>{const k=a+b+c;return `${k} ${CODE[k]}`}).join('<br>')+'</td>';h+='</tr>'}$('#gcode').innerHTML=h+'</table><p class="note" style="font-size:12px">Жол – 1-нуклеотид, баған – 2-нуклеотид, ұяшық ішінде – 3-нуклеотид (5′→3′).</p>'}
+const bar=$('#bar'),pool=$('#pool');
+function setBar(html){bar.innerHTML=html;bar.style.display=html?'flex':'none'}
+function q(text,opts,cb){setBar(`<div class="q">${text}</div>`+opts.map((o,i)=>`<button class="chip2" data-i="${i}">${o}</button>`).join(''));bar.querySelectorAll('.chip2').forEach(b=>b.onclick=()=>cb(+b.dataset.i))}
+
+/* ================= camera ================= */
+async function camTo(g,dur=.8){const p0=camera.position.clone(),t0=controls.target.clone();await tween(dur,k=>{camera.position.lerpVectors(p0,g.p,k);controls.target.lerpVectors(t0,g.t,k)})}
+function frame(cx,cy,w,h){const tn=Math.tan(THREE.MathUtils.degToRad(21)),a=camera.aspect;const ww=a<.9?Math.min(w,11):w;const d=Math.max(ww/2/(tn*a),h/2/tn)+2;const t=V(cx,cy,0);return {t,p:t.clone().add(V(0,d*.16,d))}}
+function focusGoal(){if(S.st<=2)return camera.aspect<.9?frame(X(S.st===1?5:8),0,11,7):frame(0,0,NT*DX+1,8);if(S.st===3)return frame(X(Math.min(NT-1,S.ri)),0,12,7);if(S.st===4)return frame(0,6,PRE.length*DX+2,8);
+  const rx=ribo.visible?ribo.position.x:MXi(4);return frame(rx,MY+2,14,10)}
+const camFocus=()=>camTo(focusGoal());
+$('#camAll').onclick=()=>camTo(frame(0,1,NT*DX+2,16));$('#camFoc').onclick=camFocus;
+$('#lblBtn').onclick=()=>{labelsOn=!labelsOn;$('#lblBtn').classList.toggle('on',labelsOn);$('#lblBtn').setAttribute('aria-pressed',labelsOn);labels.forEach(s=>s.visible=labelsOn&&s.userData.want!==false)};
+$('#resetBtn').onclick=()=>location.reload();
+const show=(s,v)=>{s.userData.want=v;s.visible=v&&labelsOn};
+function scr(p){const v=p.clone().project(camera),r=el.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]}
+
+/* ================= HTML drag helper ================= */
+function dragGhost(src,label,style,onDrop,onTap){src.addEventListener('pointerdown',e=>{e.preventDefault();if(S.busy)return;const gh=document.createElement('div');gh.className='ghost';gh.textContent=label;if(style)gh.style.cssText+=style;gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';document.body.append(gh);
+  const sx=e.clientX,sy=e.clientY;let moved=false;try{src.setPointerCapture(e.pointerId)}catch(_){}
+  const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8)moved=true;gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px'};
+  const up=ev=>{src.removeEventListener('pointermove',mv);src.removeEventListener('pointerup',up);src.removeEventListener('pointercancel',up);gh.remove();if(!moved){onTap&&onTap();return}onDrop(ev.clientX,ev.clientY)};
+  src.addEventListener('pointermove',mv);src.addEventListener('pointerup',up);src.addEventListener('pointercancel',up)})}
+
+/* ================= stage 1 ================= */
+function stage1(){setCard('ДНҚ молекуласы','Ген екі тізбектен тұрады. Тізбектердің ұштарындағы топтарға назар аударыңыз: 5′-ұшында бос фосфат (–P), 3′-ұшында бос гидроксил (–OH) тобы болады.','');
+  q('Жоғарғы тізбектің сол жақ ұшында –P тобы тұр. Бұл қай ұш?',['5′-ұшы','3′-ұшы'],i=>{if(i!==0){bad('Бос фосфат тобы бар ұш — 5′-ұшы, бос –OH тобы бар ұш — 3′-ұшы.');return}
+    [['l0','5′'],['r0','3′'],['l1','3′'],['r1','5′']].forEach(([k,t])=>{scene.remove(endN[k]);labels.splice(labels.indexOf(endN[k]),1);endN[k]=tagL(t,false)});log('Жоғарғы тізбек 5′→3′, төменгі тізбек 3′→5′ бағытталған (антипараллель).');
+    q('РНҚ-полимераза промотордан оңға қарай қозғалады және матрицаны 3′→5′ бағытында оқиды. Қай тізбек матрицалық?',['Жоғарғы тізбек (5′→3′)','Төменгі тізбек (3′→5′)'],j=>{if(j!==1){bad('Жоғарғы тізбек солдан оңға 5′→3′ бағытталған: оны 3′→5′ бағытында оқу үшін полимераза солға жүруі керек еді. Матрицалық — төменгі тізбек.');return}
+      for(let i=0;i<NT;i++)dna[1][i].userData.n.material=M(COL.temH,.25);strandL.forEach(s=>show(s,true));
+      rec('r1',`Матрицалық ДНҚ — төменгі тізбек: <span class="seq">3′–${grp(TEMPL.slice(TSS,TSS+PRE.length))}–5′</span>`);log('Матрицалық тізбек анықталды: төменгі тізбек (3′→5′).');
+      setCard('Матрицалық тізбек','Матрицалық (транскрипцияланатын) тізбек 3′→5′ бағытында оқылады; мРНҚ оған комплементар және антипараллель болып, 5′→3′ бағытында түзіледі.','төменгі тізбек матрицалық деп белгіленді (ашық көк), жоғарғы тізбек — кодтаушы тізбек.');
+      S.st=2;stats();stage2();camFocus()})})}
+
+/* ================= stage 2 ================= */
+function stage2(){setBar('<div class="q">РНҚ-полимеразаны басып тұрып, ДНҚ-ның промотор аймағына сүйреңіз.</div><button class="chip2 drag" id="polChip">РНҚ-полимераза<small>сүйреңіз</small></button>');
+  dragGhost($('#polChip'),'РНҚ-полимераза','background:#d8f5ec;',async(x,y)=>{let best=-1,bd=1e9;for(let i=0;i<NT;i++){const [sx,sy]=scr(dnaPos(0,i,T1).clone().add(V(0,-.9,0)));const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=i}}
+    if(bd>140){toast('Полимеразаны ДНҚ молекуласының үстіне апарыңыз.','warn');return}
+    if(best>7){bad(`Транскрипция бұл жерден басталмайды (${best-TSS+1>0?'геннің ішкі бөлігі':'промотордың сыртында'}). РНҚ-полимераза промоторды (TATA-қорабын) танып байланысады.`);return}
+    S.busy=true;setBar('');pol.visible=true;pol.position.set(X(4),6,3);await tween(.9,k=>pol.position.lerpVectors(V(X(4),6,3),V(X(5),0,0),k));
+    log('РНҚ-полимераза промоторға байланысты.');await tween(1.6,k=>{for(let i=TSS-2;i<TSS+5;i++)S.open[i]=Math.max(S.open[i],k)});
+    rec('r2','РНҚ-полимераза промоторға байланысты; ДНҚ тізбектері ажырады (транскрипциялық көпіршік).');
+    setCard('РНҚ-полимераза','Промоторды танып байланысады, ДНҚ қос тізбегін жергілікті тарқатып, транскрипциялық көпіршік түзеді.','ДНҚ тізбектері арасындағы сутектік байланыстар үзіліп, тізбектер ажырады; матрицалық тізбектің негіздері ашылды.');
+    S.busy=false;S.st=3;stats();stage3()})}
+
+/* ================= stage 3 ================= */
+const slot=new THREE.Group();{const r=new THREE.Mesh(new THREE.TorusGeometry(.34,.05,8,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthTest:false}));r.renderOrder=12;slot.add(r);slot.visible=false;scene.add(slot)}
+const rnaPos=(i,o)=>dnaPos(1,i,o).add(V(0,1.7,0));
+function stage3(){pool.innerHTML='<div class="hint" id="pHint"></div>'+['A','U','G','C','T'].map(b=>`<div class="nt" data-b="${b}" role="button" tabindex="0" style="background:#${BC[b].toString(16).padStart(6,'0')}">${b}<small>${{A:'аденин',U:'урацил',G:'гуанин',C:'цитозин',T:'тимин'}[b]}</small></div>`).join('')+'<button class="auto" id="autoB" hidden>Қалғанын автоматты толтыру</button>';
+  pool.classList.add('on');setBar('');pool.querySelectorAll('.nt').forEach(d=>{const b=d.dataset.b;dragGhost(d,b,`background:#${BC[b].toString(16).padStart(6,'0')};color:#fff`,(x,y)=>{const [sx,sy]=scr(slot.position);if(Math.hypot(sx-x,sy-y)<120)place(b);else toast('Нуклеотидті жыпылықтаған орынға апарыңыз.','warn')},()=>place(b));d.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')place(b)}});
+  $('#autoB').onclick=autoFill;setCard('Транскрипция (элонгация)','РНҚ-полимераза матрицалық тізбекті 3′→5′ оқып, мРНҚ-ны 5′→3′ бағытында құрастырады. Комплементарлық: A–U, T–A, G–C, C–G.','');nextSlot();camFocus()}
+function nextSlot(){const i=S.ri;if(i>=TSS+PRE.length){slot.visible=false;finishTx();return}rnaPos(i,slot.position);slot.visible=true;
+  const tb=TEMPL[i];$('#pHint').innerHTML=`Матрицада <b>${tb}</b> (3′→5′ бағытында ${i-TSS+1}-нуклеотид). Оған комплементар рибонуклеотидті таңдаңыз.`;
+  const tgt=V(X(i)+.3,0,0);pol.position.lerp(tgt,1);for(let k=i;k<Math.min(NT,i+4);k++)S.open[k]=Math.max(S.open[k],.999);
+  const [sx]=scr(slot.position),r=el.getBoundingClientRect();if(sx<r.left+r.width*.12||sx>r.right-r.width*.12)camFocus()}
+let placing=false;
+async function place(b){if(placing||S.st!==3)return;const i=S.ri;const tb=TEMPL[i];const need=RCMP[tb];
+  if(b!==need){S.wrong++;stats();toast(b==='T'?'РНҚ құрамында тимин (T) болмайды: аденинге урацил (U) комплементар.':`${b} матрицадағы ${tb}-ға комплементар емес (${tb}–${need}).`,'warn');log(`Қате таңдау: матрицадағы ${tb} қарсысына ${b} ұсынылды.`);return}
+  placing=true;const nt=makeNt(b,COL.rna);const from=slot.position.clone().add(V(0,1.5,1.5));const to=rnaPos(i,V());await tween(.25,k=>{nt.position.lerpVectors(from,to,k)});
+  nt.userData.i=i-TSS;S.rna.push(nt);placing=false;S.ri++;if(!S.auto)S.manual++;if(S.manual>=6)$('#autoB')?.removeAttribute('hidden');stats();nextSlot()}
+async function autoFill(){S.auto=true;$('#autoB')?.setAttribute('hidden','');while(S.st===3&&S.ri<TSS+PRE.length){await place(RCMP[TEMPL[S.ri]]);if(!window.__fast)await wait(.08)}}
+async function finishTx(){if(S.st!==3)return;S.st=4;pool.classList.remove('on');S.busy=true;log(`Транскрипция аяқталды: пре-мРНҚ (${PRE.length} нуклеотид) түзілді.`);
+  rec('r3',`пре-мРНҚ: <span class="seq">5′–${grp(PRE)}–3′</span>`);
+  setCard('Транскрипцияның терминациясы','РНҚ-полимераза терминаторға жеткенде ДНҚ-дан ажырайды, түзілген РНҚ бөлініп шығады.','пре-мРНҚ ДНҚ-дан бөлінді, ДНҚ тізбектері қайта жұптасып, қос спираль қалпына келді.');
+  const p0=S.rna.map(n=>n.position.clone());const q0=pol.position.clone();
+  await tween(1.6,k=>{S.rna.forEach((n,j)=>n.position.lerpVectors(p0[j],V(X(j+TSS),4.6,0),k));pol.position.lerpVectors(q0,V(X(NT-1)+3,6,3),k);for(let i=0;i<NT;i++)S.open[i]=Math.min(S.open[i],1-k)});pol.visible=false;
+  S.rna.forEach((n,j)=>{n.userData.seg=SEG(j);n.userData.n.material=M(n.userData.seg[0]==='e'?COL.ex:COL.intr,.15)});
+  preL.forEach(s=>show(s,true));spl.visible=true;S.busy=false;stats();stage4()}
+
+/* ================= stage 4 ================= */
+const rl=[];for(let j=0;j<PRE.length+12;j++)rl.push(mkLink(COL.rna));rl.forEach(m=>m.visible=false);
+const preL=[tagL('Пре-мРНҚ',false),tagL('5′'),tagL('3′')];preL.forEach(s=>show(s,false));
+const segL={e1:tagL('Экзон 1'),i1:tagL('Интрон 1'),e2:tagL('Экзон 2'),i2:tagL('Интрон 2'),e3:tagL('Экзон 3')};Object.values(segL).forEach(s=>show(s,false));
+let cap=null,tailN=[];
+function stage4(){setBar('<div class="q">Пре-мРНҚ-да экзондар (көк) мен интрондар (қызғылт-сары) бар. Интронды басып тұрып, сплайсосомаға сүйреңіз.</div>');Object.values(segL).forEach(s=>show(s,true));
+  setCard('Пре-мРНҚ процессингі','Сплайсосома (кіші ядролық рибонуклеопротеидтер кешені) интрондардың шекараларын (5′-GU … AG-3′) танып, оларды кесіп шығарады да, экзондарды біріктіреді.','');camFocus()}
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function hitNt(x,y,list){const r=el.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(list.map(n=>n.userData.n).concat(list.map(n=>n.userData.b)),false)[0];if(!h)return null;return list.find(n=>n.userData.n===h.object||n.userData.b===h.object)}
+let cdrag=null;
+el.addEventListener('pointerdown',e=>{if(S.busy)return;if(S.st===4){const n=hitNt(e.clientX,e.clientY,S.rna);if(!n)return;controls.enabled=false;const seg=n.userData.seg;const gh=document.createElement('div');gh.className='ghost';gh.textContent=({e1:'Экзон 1',e2:'Экзон 2',e3:'Экзон 3',i1:'Интрон 1',i2:'Интрон 2'})[seg];gh.style.background=seg[0]==='i'?'#ffd9a8':'#cdeeff';gh.style.left=e.clientX+'px';gh.style.top=e.clientY+'px';document.body.append(gh);cdrag={seg,gh,id:e.pointerId,sx:e.clientX,sy:e.clientY};try{el.setPointerCapture(e.pointerId)}catch(_){}}
+  if(S.st===5&&S.findStart){const n=hitNt(e.clientX,e.clientY,S.mrna);if(n){S.tapN=n}}});
+el.addEventListener('pointermove',e=>{if(cdrag&&e.pointerId===cdrag.id){cdrag.gh.style.left=e.clientX+'px';cdrag.gh.style.top=e.clientY+'px'}});
+const endC=e=>{if(!cdrag||e.pointerId!==cdrag.id)return;const d=cdrag;cdrag=null;d.gh.remove();controls.enabled=true;if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<8){toast(d.seg[0]==='i'?'Интронды сплайсосомаға сүйреп апарыңыз.':'Бұл экзон: ол жетілген мРНҚ-да қалады.');return}
+  const [sx,sy]=scr(spl.position);if(Math.hypot(sx-e.clientX,sy-e.clientY)>150){toast('Сегментті сплайсосомаға апарыңыз.','warn');return}
+  if(d.seg[0]==='e'){bad('Экзондар жетілген мРНҚ-да қалады және нәруызды кодтайды: сплайсосома тек интрондарды кесіп шығарады.');return}splice(d.seg)};
+el.addEventListener('pointerup',endC);el.addEventListener('pointercancel',endC);
+async function layoutRNA(dur=.9){const L=S.rna.slice();const n=L.length;const x0=-(n-1)/2*DX;const p0=L.map(q=>q.position.clone());await tween(dur,k=>L.forEach((q,j)=>q.position.lerpVectors(p0[j],V(x0+j*DX,4.6,0),k)))}
+async function splice(seg){S.busy=true;const L=S.rna.filter(n=>n.userData.seg===seg);if(!L.length){S.busy=false;return}
+  const p0=L.map(n=>n.position.clone());const c=p0.reduce((a,p)=>a.add(p),V()).multiplyScalar(1/L.length);
+  await tween(1.1,k=>L.forEach((n,j)=>{const a=j/(L.length-1)*Math.PI*2;const loop=V(c.x+Math.sin(a)*.8,c.y+1.2+(1-Math.cos(a))*.6,.3);n.position.lerpVectors(p0[j],loop,k)}));
+  const q0=L.map(n=>n.position.clone());await tween(.9,k=>L.forEach((n,j)=>{n.position.lerpVectors(q0[j],spl.position,k);n.scale.setScalar(1-k*.9)}));L.forEach(n=>root.remove(n));
+  S.rna=S.rna.filter(n=>n.userData.seg!==seg);show(segL[seg],false);S.introns=(S.introns||0)+1;
+  log(`${seg==='i1'?'1':'2'}-интрон кесіліп шығарылды, экзондар біріктірілді.`);await layoutRNA();
+  setCard('Сплайсинг',`Сплайсосома ${seg==='i1'?'1':'2'}-интронды ілмек (лариат) түрінде кесіп шығарды.`,`интрон алынып, көршілес экзондардың ұштары фосфодиэфирлік байланыспен қосылды; пре-мРНҚ ${L.length} нуклеотидке қысқарды.`);stats();
+  if(S.introns>=2)await mature();S.busy=false}
+async function mature(){Object.values(segL).forEach(s=>show(s,false));
+  cap=new THREE.Group();cap.add(new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),M(0xffb703,.3)));{const l=makeLabel('m⁷G',true);l.center.set(.5,.5);l.position.y=.6;cap.add(l);labels.push(l)}root.add(cap);
+  const x0=S.rna[0].position.x-DX*1.2;await tween(.8,k=>cap.position.lerpVectors(V(x0,7,0),V(x0,4.6,0),k));
+  tailN=[];for(let j=0;j<8;j++){const n=makeNt('A',0xc77dff);n.scale.setScalar(.85);tailN.push(n)}const xe=S.rna[S.rna.length-1].position.x;
+  tailN.forEach(n=>orient(n,n.position,V(0,-1,0),.3));await tween(1,k=>tailN.forEach((n,j)=>n.position.set(xe+(j+1)*DX*.85,4.6+(1-k)*2,0)));
+  rec('r4',`Жетілген мРНҚ түзілді: <span class="seq">5′-m⁷G–${grp(MATURE)}–AAAA…-3′</span> (2 интрон алынды)`);log('5′-қалпақша және поли(А)-құйрық жалғанды: жетілген мРНҚ түзілді.');
+  setCard('Жетілген мРНҚ','Процессингтің соңында 5′-ұшына 7-метилгуанозин қалпақшасы, 3′-ұшына поли(А)-құйрық жалғанады; олар мРНҚ-ны ыдыраудан қорғайды және трансляцияның басталуына қажет.','жетілген мРНҚ ядродан цитоплазмаға, рибосомаға тасымалданады.');
+  spl.visible=false;preL[0].userData.txt='';show(preL[0],false);S.st=5;stats();await wait(.6);await toRibosome()}
+
+/* ================= stage 5 ================= */
+const matL=tagL('Жетілген мРНҚ',false);show(matL,false);
+async function toRibosome(){S.busy=true;for(let k=0;k<2;k++){dna[k].forEach(n=>n.visible=false);dl[k].forEach(m=>m.visible=false)}[...Object.values(endT),...Object.values(endN),promL,...strandL].forEach(l=>show(l,false));promBox.visible=false;log('Жетілген мРНҚ ядродан цитоплазмаға, рибосомаға тасымалданды.');const n=S.rna.length;MX0=-(n-1)/2*MDX;S.mrna=S.rna;const all=[cap,...S.rna,...tailN];const p0=all.map(o=>o.position.clone());
+  await tween(1.6,k=>{all.forEach((o,j)=>{const tx=j===0?MXi(-1.3):j<=n?MXi(j-1):MXi(n-1)+(j-n)*MDX*.85;o.position.lerpVectors(p0[j],V(tx,MY,0),k)})});
+  S.rna.forEach((nt,j)=>{orient(nt,nt.position,V(0,1,0),.35)});tailN.forEach(nt=>orient(nt,nt.position,V(0,1,0),.3));show(matL,true);S.busy=false;S.findStart=true;
+  setBar('<div class="q">мРНҚ-дағы старт-кодонды тауып, оның кез келген нуклеотидін түртіңіз.</div>');setCard('Трансляцияның инициациясы','Рибосоманың кіші суббірлігі мРНҚ-ның 5′-ұшынан жылжып, AUG старт-кодонын табады.','');camFocus()}
+el.addEventListener('pointerup',async e=>{if(!(S.st===5&&S.findStart&&S.tapN))return;const n=S.tapN;S.tapN=null;const j=S.mrna.indexOf(n);if(j<0)return;
+  const c0=j-((j)%3);if(j<3||j>5){const k=Math.floor(j/3)*3;const cod=MATURE.slice(k,k+3);bad(`${cod} — старт-кодон емес. Трансляция AUG кодонынан басталады (оқу рамкасы осы кодоннан анықталады).`);return}
+  S.findStart=false;await assemble()});
+async function assemble(){S.busy=true;setBar('');const pc=MXi(4);ribo.visible=true;ribo.position.set(pc,MY,0);rSmall.position.y=-4;rLarge.position.y=6;
+  await tween(1.4,k=>{rSmall.position.y=-4+(-.6+4)*k;rLarge.position.y=6+(2.0-6)*k});
+  log('Рибосома суббірліктері AUG старт-кодонында жиналды: AUG — P-орталықта.');rec('r5s','старт-кодон AUG табылды');
+  setCard('Рибосома','Кіші және үлкен суббірліктер старт-кодонда бірігеді. AUG кодоны P-орталыққа, келесі кодон A-орталыққа орналасады.','рибосома жиналды; инициаторлық тРНҚ-ны (Met) P-орталыққа орналастырыңыз.');
+  S.cod=1;S.busy=false;pool5();camFocus()}
+const CARDS=[['Met','AUG'],['Ala','GCU'],['Arg','CGA'],['Phe','UUU'],['Lys','AAA'],['Gly','GGC'],['Pro','CCG'],['Trp','UGG'],['Glu','GAA']];
+let tP=null,tA=null;
+function pool5(){pool.innerHTML='<div class="hint" id="pHint"></div>'+CARDS.map(([aa,cod])=>`<div class="tr" data-aa="${aa}" data-ac="${anti(cod)}"><b>${aa}</b><small>3′–${anti(cod)}–5′</small></div>`).join('')+'<div class="tr rf" data-rf="1"><b>RF</b><small>босату факторы</small></div>';pool.classList.add('on');
+  pool.querySelectorAll('.tr').forEach(d=>{const lbl=d.dataset.rf?'RF':`${d.dataset.aa} ${d.dataset.ac}`;dragGhost(d,lbl,'',(x,y)=>{const tgt=sitePos(S.cod===1&&!tP?'P':'A');const [sx,sy]=scr(tgt.clone().add(V(0,1,0)));if(Math.hypot(sx-x,sy-y)<170)drop(d.dataset);else toast('тРНҚ-ны рибосомаға апарыңыз.','warn')},()=>drop(d.dataset))});hint5()}
+const codon=c=>MATURE.slice(c*3,c*3+3);
+function sitePos(s){const off={E:-1,P:0,A:1}[s];return V(ribo.position.x+off*3*MDX,MY+.45,0)}
+function hint5(){const P0=!tP;const c=P0?1:S.cod+1;const cod=codon(c);$('#pHint').innerHTML=P0?`P-орталықтағы кодон: <b>5′–${cod}–3′</b>. Инициаторлық тРНҚ-ны таңдаңыз.`:`A-орталықтағы кодон: <b>5′–${cod}–3′</b>. ${CODE[cod]==='Stop'?'Бұл кодонды не таниды?':'Сәйкес антикодоны бар тРНҚ-ны таңдаңыз.'}`}
+async function drop(ds){if(S.busy||S.done)return;const P0=!tP;const c=P0?1:S.cod+1;const cod=codon(c);const stop=CODE[cod]==='Stop';
+  if(ds.rf){if(!stop){bad(`Босату факторы тек стоп-кодонды (UAA, UAG, UGA) таниды; ${cod} — мағыналы кодон (${CODE[cod]}).`);return}return terminate()}
+  if(stop){bad(`${cod} — стоп-кодон: оған сәйкес антикодоны бар тРНҚ жоқ. Трансляцияны босату факторы аяқтайды.`);return}
+  if(ds.ac!==anti(cod)){S.wrong++;stats();toast(`Антикодон 3′–${ds.ac}–5′ кодон 5′–${cod}–3′-пен комплементар жұптаспайды. Қажет антикодон: 3′–${anti(cod)}–5′ (${CODE[cod]}).`,'warn');log(`Қате тРНҚ: ${ds.aa} (3′–${ds.ac}–5′) кодон ${cod} үшін ұсынылды.`);return}
+  S.busy=true;const t=tRNA(ds.aa,ds.ac);const site=P0?'P':'A';const to=sitePos(site);t.position.set(to.x,MY+6,1.5);await tween(.9,k=>t.position.lerpVectors(V(to.x,MY+6,1.5),to,k));
+  if(P0){tP=t;S.pep=[ds.aa];log('Инициаторлық Met-тРНҚ P-орталыққа орналасты (антикодон 3′–UAC–5′).');setCard('Инициация','Инициаторлық тРНҚ (Met) антикодоны 3′–UAC–5′ старт-кодон 5′–AUG–3′-пен жұптасады.','Met-тРНҚ P-орталыққа орналасты; A-орталық келесі кодонға дайын.')}
+  else{tA=t;log(`${ds.aa}-тРНҚ A-орталыққа орналасты (кодон ${cod}).`);await peptide();await translocate()}
+  stats();hint5();S.busy=false;camFocus()}
+async function peptide(){(tP.userData.bonds||[]).forEach(b=>tP.remove(b));tP.userData.bonds=[];const chain=tP.userData.chain||[tP.userData.aaM];const target=tA.userData.aaM;
+  const wp0=chain.map(m=>m.getWorldPosition(V()));chain.forEach(m=>{scene.attach(m)});
+  const base=target.getWorldPosition(V());await tween(.8,k=>chain.forEach((m,j)=>m.position.lerpVectors(wp0[j],base.clone().add(V(-.15*(chain.length-j),.55*(chain.length-j),0)),k)));
+  chain.forEach(m=>tA.attach(m));tA.userData.chain=[...chain,target];tP.userData.chain=null;tP.userData.aaM=null;
+  // bonds
+  if(!tA.userData.bonds)tA.userData.bonds=[];const all=tA.userData.chain;tA.userData.bonds.forEach(b=>tA.remove(b));tA.userData.bonds=[];for(let j=0;j<all.length-1;j++){const b=new THREE.Mesh(gLink,M(0xffffff,.4));tA.add(b);link(b,all[j].position,all[j+1].position);tA.userData.bonds.push(b)}
+  const fl=tA.userData.bonds[tA.userData.bonds.length-1];if(fl){fl.material=M(0xfff3a0,1.2);await wait(.5);fl.material=M(0xffffff,.4)}
+  S.pep.push(tA.userData.aa);log(`Пептидтік байланыс түзілді: ${S.pep.join('–')}.`);
+  setCard('Элонгация: пептидтік байланыс','Рибосоманың пептидилтрансфераза орталығы P-орталықтағы пептидтің карбоксил тобын A-орталықтағы аминқышқылдың амин тобымен байланыстырады (–CO–NH–).',`пептид A-орталықтағы тРНҚ-ға ауысты: ${S.pep.join('–')}.`)}
+async function translocate(){const old=tP;const r0=ribo.position.x;const o0=old.position.clone();
+  await tween(.9,k=>{ribo.position.x=r0+3*MDX*k});
+  await tween(.9,k=>{old.position.set(o0.x-1.2*k,o0.y+3*k,o0.z+1.5*k);old.scale.setScalar(1-k*.8)});scene.remove(old);
+  tP=tA;tA=null;S.cod++;log('Транслокация: рибосома бір кодонға жылжыды; бос тРНҚ E-орталық арқылы шықты.')}
+async function terminate(){S.busy=true;const to=sitePos('A');const rf=new THREE.Group();const m=new THREE.Mesh(new THREE.SphereGeometry(.55,18,14),M(0xff6b6b,.2));m.scale.set(1,1.6,1);rf.add(m);const l=makeLabel('Босату факторы',true);l.position.y=1.2;rf.add(l);labels.push(l);scene.add(rf);
+  await tween(.9,k=>rf.position.lerpVectors(V(to.x,MY+6,1.5),V(to.x,MY+1,0),k));
+  const chain=tP.userData.chain||[];const w=chain.map(c=>c.getWorldPosition(V()));chain.forEach(c=>scene.attach(c));(tP.userData.bonds||[]).forEach(b=>scene.attach(b));
+  const bonds=tP.userData.bonds||[];const b0=bonds.map(b=>b.position.clone());
+  await tween(1.4,k=>{chain.forEach((c,j)=>c.position.copy(w[j]).add(V(-2*k,4*k,1.5*k)));bonds.forEach((b,j)=>b.position.copy(b0[j]).add(V(-2*k,4*k,1.5*k)))});
+  const tp0=tP.position.clone(),rs=rSmall.position.y,rl0=rLarge.position.y,rf0=rf.position.clone();
+  await tween(1.4,k=>{rSmall.position.y=rs-3*k;rLarge.position.y=rl0+3*k;tP.position.set(tp0.x,tp0.y+3*k,tp0.z+2*k);rf.position.set(rf0.x+2*k,rf0.y+2*k,rf0.z)});scene.remove(tP);scene.remove(rf);ribo.visible=false;
+  const pl=tagL('Полипептид: '+S.pep.join('–'),false);pl.position.copy(w[w.length-1]||V()).add(V(-2,5,1.5));show(pl,true);
+  S.done=true;S.st=6;pool.classList.remove('on');setBar('');
+  rec('r5',`Полипептид: <b>${S.pep.join('–')}</b> (кодондар ${grp(MATURE.slice(3))}; UAA — стоп)`);log(`Терминация: стоп-кодон UAA босату факторымен танылды, полипептид ${S.pep.join('–')} босатылды, рибосома суббірліктері ажырады.`);
+  setCard('Терминация','Стоп-кодонға (UAA) сәйкес тРНҚ жоқ: оны босату факторы таниды. Пептидил-тРНҚ-ның эфирлік байланысы гидролизденіп, полипептид босатылады.',`полипептид Met–Ala–Phe–Gly–Trp босатылды, рибосома суббірліктері ажырады. Нәруыз биосинтезі аяқталды.`);
+  toast('Нәруыз биосинтезі аяқталды: Met–Ala–Phe–Gly–Trp.','ok');S.busy=false;stats();renderRes();camTo(frame(0,0,NT*DX+2,16))}
+
+/* ================= per-frame layout ================= */
+function update(now){
+  const pp=[[],[]];for(let s=0;s<2;s++)for(let i=0;i<NT;i++)pp[s][i]=dnaPos(s,i,V());
+  for(let s=0;s<2;s++)for(let i=0;i<NT;i++){const p=pp[s][i],o=pp[1-s][i];const d=p.distanceTo(o);const paired=d<2.0;const rnaHere=S.st===3&&s===1&&i>=TSS&&i<S.ri;
+    if(rnaHere){const r=S.rna[i-TSS];if(r){DIR.subVectors(r.position,p);orient(dna[s][i],p,DIR,DIR.length()/2-.08);orient(r,r.position,DIR.clone().negate(),DIR.length()/2-.08)}}
+    else{DIR.subVectors(o,p);if(!paired){DIR.set(0,s?1:-1,0)}orient(dna[s][i],p,DIR,paired?d/2-.08:.7)}
+    if(i<NT-1)link(dl[s][i],p,pp[s][i+1])}
+  // RNA links
+  let chain=[];if(S.st>=3&&S.rna.length)chain=S.st>=5&&cap?[cap,...S.rna,...tailN]:S.rna;
+  rl.forEach((m,j)=>{const a=chain[j],b=chain[j+1];m.visible=!!(a&&b)&&S.st>=3;if(m.visible){link(m,a.position,b.position);const ia=a.userData.seg?.[0]==='i'||b.userData.seg?.[0]==='i';const c=S.st>=4&&ia?COL.intr:S.st>=4?COL.ex:COL.rna;if(m.material.color.getHex()!==c)m.material=M(c)}});
+  if(S.st>=4&&S.st<5){S.rna.forEach(n=>orient(n,n.position,V(0,-1,0),.5));tailN.forEach(n=>orient(n,n.position,V(0,-1,0),.3))}
+  // labels
+  endT.l0.position.copy(pp[0][0]).add(V(-.8,.35,0));endT.r0.position.copy(pp[0][NT-1]).add(V(.9,.35,0));endT.l1.position.copy(pp[1][0]).add(V(-.9,-.35,0));endT.r1.position.copy(pp[1][NT-1]).add(V(.8,-.35,0));
+  endN.l0.position.copy(pp[0][0]).add(V(-1.6,.35,0));endN.r0.position.copy(pp[0][NT-1]).add(V(1.7,.35,0));endN.l1.position.copy(pp[1][0]).add(V(-1.7,-.35,0));endN.r1.position.copy(pp[1][NT-1]).add(V(1.6,-.35,0));
+  promL.position.set((X(0)+X(5))/2,-1.9,.6);strandL[0].position.set(X(NT-1)+1.2,1.4,0);strandL[1].position.set(X(NT-1)+1.2,-1.4,0);
+  if(S.st===4&&S.rna.length){preL[0].position.set(0,6.1,0);preL[1].position.copy(S.rna[0].position).add(V(-.7,.5,0));preL[2].position.copy(S.rna[S.rna.length-1].position).add(V(.7,.5,0));
+    for(const k in segL){const L=S.rna.filter(n=>n.userData.seg===k);if(L.length){const c=L.reduce((a,n)=>a.add(n.position),V()).multiplyScalar(1/L.length);segL[k].position.copy(c).add(V(0,-.9,0))}}}
+  if(S.st>=5&&S.mrna){matL.position.set(MXi(S.mrna.length/2),MY-1.3,0);preL[1].position.copy(cap.position).add(V(-.6,-.5,0));preL[2].position.copy(tailN[tailN.length-1].position).add(V(.6,-.5,0));show(preL[1],true);show(preL[2],true)}
+  if(slot.visible){const k=.8+.2*Math.sin(now/160);slot.scale.setScalar(k);slot.lookAt(camera.position)}
+  if(spl.visible)spl.rotation.y+=.004;if(pol.visible&&S.st===2)pol.rotation.x=Math.sin(now/600)*.05}
+
+/* ================= panel & loop ================= */
+const controls=new OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=2.5;controls.maxDistance=90;controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
+
+let sheetOpen=false;const MOB=matchMedia('(max-width:760px),(max-width:1100px) and (orientation:portrait)');
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);if(MOB.matches&&!sheetOpen)toggleSheet()});
+function toggleSheet(){sheetOpen=!sheetOpen;$('#panel').classList.toggle('open',sheetOpen)}
+$('#grab').onclick=toggleSheet;
+// double tap zoom
+let lastTap=0,tx0=0,ty0=0,dx0=0,dy0=0;el.addEventListener('pointerdown',e=>{dx0=e.clientX;dy0=e.clientY});
+el.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-dx0,e.clientY-dy0)>8)return;const now=performance.now();if(now-lastTap<380&&Math.hypot(e.clientX-tx0,e.clientY-ty0)<30){lastTap=0;const r=el.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+  const objs=[];scene.traverse(o=>{if(o.isMesh&&o.visible)objs.push(o)});const h=ray.intersectObjects(objs,false)[0];const t=h?h.point.clone():controls.target.clone();const d=camera.position.clone().sub(controls.target).normalize();camTo({t,p:t.clone().add(d.multiplyScalar(6))},.6)}else{lastTap=now;tx0=e.clientX;ty0=e.clientY}});
+let last=performance.now();const lp=V();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(ease(k));if(k>=1){tweens.splice(i,1);w.res()}}
+  update(now);controls.update();const dc=camera.position.distanceTo(controls.target);
+  for(let s=0;s<2;s++)for(let i=0;i<NT;i++)dna[s][i].userData.l.visible=dc<15;S.rna.forEach(n=>n.userData.l.visible=dc<18);
+  if(labelsOn)for(const s of labels){if(!s.visible)continue;s.getWorldPosition(lp);const f=THREE.MathUtils.clamp(camera.position.distanceTo(lp)/16,.3,2.6);s.scale.set(s.userData.bs[0]*f,s.userData.bs[1]*f,1)}
+  renderer.render(scene,camera);requestAnimationFrame(loop)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+{const g=focusGoal();camera.position.copy(g.p);controls.target.copy(g.t)}
+gcode();renderRes();stats();stage1();requestAnimationFrame(loop);$('#load').remove();
+{const w=$('#wlc');const close=()=>{w.hidden=true;document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape'||e.key==='Enter')close()};w.querySelector('.go').onclick=close;document.addEventListener('keydown',k);setTimeout(()=>{try{w.querySelector('.go').focus({preventScroll:true})}catch(e){}},50)}
+window.__t={S,place,drop:(aa,ac,rf)=>drop({aa,ac,rf}),splice,autoFill,q:i=>bar.querySelectorAll('.chip2')[i]?.click(),camera,scr,dnaPos,assemble,stage2Drop:null};
+}
+
+</script></body></html>
